@@ -123,6 +123,7 @@ describe("semifinales triangulares y gran final", () => {
     expect(view.podium.second).toBe("p8");
     expect(view.podium.third).toBeNull();
     expect(view.requiredPlayed).toBe(25);
+    expect(view.requiredTotal).toBe(25);
     expect(view.optionalPlayed).toBe(0);
     expect(view.thirdPlaceEnabled).toBe(false);
   });
@@ -138,7 +139,8 @@ describe("semifinales triangulares y gran final", () => {
     expect(view.thirdPlaceEnabled).toBe(true);
     expect(view.podium.third).toBe("p2");
     expect(view.optionalPlayed).toBe(1);
-    expect(view.requiredPlayed).toBe(25);
+    expect(view.requiredPlayed).toBe(26);
+    expect(view.requiredTotal).toBe(26);
 
     state = withThirdPlaceEnabled(state, false);
     view = deriveTournament(state);
@@ -147,6 +149,40 @@ describe("semifinales triangulares y gran final", () => {
     expect(view.podium.third).toBeNull();
     expect(view.optionalPlayed).toBe(0);
     expect(view.final.complete).toBe(true);
+  });
+
+  describe("contador de partidas con 3.° puesto", () => {
+    it("cuenta 25 / 25 cuando el 3.° puesto está apagado", () => {
+      let state = fillPlayoffs(emptyState());
+      state = fill(state, "final-1SF1-1SF2", 40, 28);
+      const view = deriveTournament(state);
+      expect(view.thirdPlaceEnabled).toBe(false);
+      expect(view.requiredPlayed).toBe(25);
+      expect(view.requiredTotal).toBe(25);
+    });
+
+    it("cuenta 25 / 26 al activar el 3.° puesto sin jugarlo", () => {
+      let state = fillPlayoffs(emptyState());
+      state = fill(state, "final-1SF1-1SF2", 40, 28);
+      state = withThirdPlaceEnabled(state, true);
+      const view = deriveTournament(state);
+      expect(view.thirdPlaceEnabled).toBe(true);
+      expect(view.optionalPlayed).toBe(0);
+      expect(view.requiredPlayed).toBe(25);
+      expect(view.requiredTotal).toBe(26);
+    });
+
+    it("cuenta 26 / 26 cuando también se juega el 3.° puesto", () => {
+      let state = fillPlayoffs(emptyState());
+      state = fill(state, "final-1SF1-1SF2", 40, 28);
+      state = withThirdPlaceEnabled(state, true);
+      state = fill(state, "third-2SF1-2SF2", 21, 40);
+      const view = deriveTournament(state);
+      expect(view.thirdPlaceEnabled).toBe(true);
+      expect(view.optionalPlayed).toBe(1);
+      expect(view.requiredPlayed).toBe(26);
+      expect(view.requiredTotal).toBe(26);
+    });
   });
 
   it("limpia semifinales si cambia un clasificado de fase de grupos", () => {
