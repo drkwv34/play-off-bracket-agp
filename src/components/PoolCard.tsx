@@ -1,7 +1,7 @@
 "use client";
 
 import type { DerivedPool } from "@/lib/engine";
-import type { MatchScore, PairId, PoolId } from "@/lib/types";
+import type { MatchScore, PairId, PoolId, RankedTeam } from "@/lib/types";
 import { LotteryPanel } from "./LotteryPanel";
 import { MatchCard } from "./MatchCard";
 import { StandingsTable } from "./StandingsTable";
@@ -10,8 +10,6 @@ const ACCENT: Record<string, string> = {
   A: "bg-[var(--group-a)]",
   B: "bg-[var(--group-b)]",
   C: "bg-[var(--group-c)]",
-  SF1: "bg-forest-800",
-  SF2: "bg-forest-900",
 };
 
 export function PoolCard({
@@ -21,6 +19,8 @@ export function PoolCard({
   qualifyCount,
   editing,
   lotteryOrder,
+  highlightIds,
+  badgeFor,
   onScore,
   onLottery,
 }: {
@@ -30,6 +30,8 @@ export function PoolCard({
   qualifyCount: number;
   editing: boolean;
   lotteryOrder: PairId[];
+  highlightIds?: PairId[];
+  badgeFor?: (row: RankedTeam) => string | null;
   onScore: (matchId: string, score: MatchScore) => void;
   onLottery: (poolId: PoolId, order: PairId[]) => void;
 }) {
@@ -54,6 +56,8 @@ export function PoolCard({
             ranked={pool.ranked}
             qualifyCount={qualifyCount}
             stageComplete={pool.played === pool.expected && pool.ranked.some((row) => row.played > 0)}
+            highlightIds={highlightIds}
+            badgeFor={badgeFor}
           />
           {editing && pool.lotteryClusters.length > 0
             ? pool.lotteryClusters.map((cluster) => (

@@ -7,20 +7,17 @@ function PlaceCard({
   place,
   title,
   pairId,
-  prize,
   tone,
 }: {
   place: string;
   title: string;
   pairId: PodiumData["first"];
-  prize: boolean;
-  tone: "gold" | "silver" | "bronze";
+  tone: "gold" | "silver";
 }) {
   const pair = pairId ? PAIR_BY_ID[pairId] : null;
   const tones = {
     gold: "from-[#f8e7b5] to-[#e8c56b] text-forest-950",
     silver: "from-[#eef2f4] to-[#c9d1d7] text-forest-950",
-    bronze: "from-[#f3e6d6] to-[#d7b48a] text-forest-950",
   };
 
   return (
@@ -34,19 +31,13 @@ function PlaceCard({
           {tone === "gold" ? (
             <TrophyIcon size={28} strokeWidth={2} className="text-gold-600" />
           ) : (
-            <MedalIcon size={26} strokeWidth={2} className={tone === "silver" ? "text-slate-500" : "text-amber-800"} />
+            <MedalIcon size={26} strokeWidth={2} className="text-slate-500" />
           )}
         </div>
-        {prize ? (
-          <p className="mt-3 inline-flex items-center gap-1 rounded-full bg-forest-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-400">
-            <TrophyIcon size={12} strokeWidth={2.5} />
-            Con premio
-          </p>
-        ) : (
-          <p className="mt-3 inline-flex rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-            Sin premio
-          </p>
-        )}
+        <p className="mt-3 inline-flex items-center gap-1 rounded-full bg-forest-900 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-400">
+          <TrophyIcon size={12} strokeWidth={2.5} />
+          Con premio
+        </p>
         <div className="mt-4">
           {pair ? (
             <>
@@ -57,7 +48,7 @@ function PlaceCard({
               </p>
             </>
           ) : (
-            <p className="text-sm text-ink-soft">Se define al terminar la llave.</p>
+            <p className="text-sm text-ink-soft">Se define al terminar la Gran Final.</p>
           )}
         </div>
       </div>
@@ -67,33 +58,12 @@ function PlaceCard({
 
 export function Podium({ podium }: { podium: PodiumData }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <div className="lg:order-2 lg:-mt-4">
-        <PlaceCard
-          place="1.° Lugar"
-          title="Campeones del Torneo"
-          pairId={podium.first}
-          prize
-          tone="gold"
-        />
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="md:order-2 md:-mt-2">
+        <PlaceCard place="1.° Lugar" title="Campeones del Torneo" pairId={podium.first} tone="gold" />
       </div>
-      <div className="lg:order-1">
-        <PlaceCard
-          place="2.° Lugar"
-          title="Subcampeones"
-          pairId={podium.second}
-          prize
-          tone="silver"
-        />
-      </div>
-      <div className="lg:order-3">
-        <PlaceCard
-          place="3.° Lugar"
-          title="Tercer puesto"
-          pairId={podium.third}
-          prize={false}
-          tone="bronze"
-        />
+      <div className="md:order-1">
+        <PlaceCard place="2.° Lugar" title="Subcampeones" pairId={podium.second} tone="silver" />
       </div>
     </div>
   );
