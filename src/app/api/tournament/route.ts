@@ -1,5 +1,6 @@
 import { list, put } from "@vercel/blob";
 import { NextResponse } from "next/server";
+import { isAuthorizedEditRequest } from "@/lib/auth";
 import { parseImportedState } from "@/lib/engine";
 import type { TournamentState } from "@/lib/types";
 
@@ -75,6 +76,9 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  if (!isAuthorizedEditRequest(request.headers)) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
   const mode = storageMode();
   if (mode === "none") {
     return NextResponse.json({ enabled: false, saved: false, mode }, { status: 501 });

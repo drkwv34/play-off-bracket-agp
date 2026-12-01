@@ -209,6 +209,24 @@ export function TournamentBoard() {
         </div>
       </header>
 
+      {app.saveError ? (
+        <div className="border-b border-red-200 bg-red-50">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-2 sm:px-6">
+            <p className="me-auto text-sm text-red-900">{app.saveError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setUnlockError(null);
+                setUnlockOpen(true);
+              }}
+              className="inline-flex h-9 items-center rounded-full bg-red-900 px-3.5 text-sm font-semibold text-white"
+            >
+              Desbloquear edición
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {app.editing ? (
         <div className="border-b border-linen bg-[color-mix(in_oklab,var(--gold-500)_14%,white)]">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-2 sm:px-6">

@@ -22,7 +22,7 @@ import type {
   SlotId,
   TournamentState,
 } from "./types";
-import { REQUIRED_MATCHES } from "./types";
+import { OPTIONAL_MATCHES, REQUIRED_MATCHES } from "./types";
 import { isCompleteScore } from "./validation";
 
 export function emptyState(): TournamentState {
@@ -248,7 +248,10 @@ export function deriveTournament(state: TournamentState): DerivedTournament {
     third: thirdPlaceEnabled ? third.winnerId : null,
   };
 
-  const requiredPlayed = playedCount([...GROUP_MATCHES, ...SEMI_MATCHES, FINAL_MATCH], state.scores);
+  const countedMatches = thirdPlaceEnabled
+    ? [...GROUP_MATCHES, ...SEMI_MATCHES, FINAL_MATCH, THIRD_MATCH]
+    : [...GROUP_MATCHES, ...SEMI_MATCHES, FINAL_MATCH];
+  const requiredPlayed = playedCount(countedMatches, state.scores);
 
   return {
     state,
@@ -261,7 +264,7 @@ export function deriveTournament(state: TournamentState): DerivedTournament {
     thirdPlaceEnabled,
     requiredPlayed,
     optionalPlayed: thirdPlaceEnabled && third.complete ? 1 : 0,
-    requiredTotal: REQUIRED_MATCHES,
+    requiredTotal: thirdPlaceEnabled ? REQUIRED_MATCHES + OPTIONAL_MATCHES : REQUIRED_MATCHES,
   };
 }
 
