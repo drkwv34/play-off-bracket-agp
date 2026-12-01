@@ -5,19 +5,19 @@ export function StageRail({ active }: { active: ActiveTournamentStage }) {
   const current = stageIndex(active);
 
   return (
-    <nav aria-label="Etapa del campeonato" className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+    <nav aria-label="Etapa del campeonato" className="flex flex-wrap items-center gap-1.5">
       {STAGE_PILLS.map((pill, index) => {
         const done = index < current;
         const currentStep = index === current;
         return (
-          <span key={pill.stage} className="inline-flex items-center gap-1">
+          <span key={pill.stage} className="inline-flex shrink-0 items-center gap-1">
             {index > 0 ? (
               <span className="mx-0.5 hidden h-px w-3 bg-white/25 sm:block" aria-hidden="true" />
             ) : null}
             <a
               href={pill.href}
               aria-current={currentStep ? "step" : undefined}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 pe-2.5 text-[13px] font-medium transition-colors duration-150 ease-out ${
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 pe-2.5 text-[13px] font-medium transition-colors duration-150 ease-out ${
                 currentStep
                   ? "bg-gold-500 text-forest-950"
                   : done
