@@ -55,20 +55,19 @@ export function PoolCard({
             qualifyCount={qualifyCount}
             stageComplete={pool.played === pool.expected && pool.ranked.some((row) => row.played > 0)}
           />
-          {editing && pool.needsLottery
+          {editing && pool.lotteryClusters.length > 0
             ? pool.lotteryClusters.map((cluster) => (
                 <LotteryPanel
                   key={cluster.join("-")}
                   cluster={cluster}
                   order={lotteryOrder}
+                  settled={pool.lotteryResolved}
                   onChange={(order) => onLottery(pool.id, order)}
                 />
               ))
             : null}
           {!editing && pool.needsLottery ? (
-            <p className="text-sm text-gold-600">
-              Hay un empate irresoluble. En modo edición se define el sorteo.
-            </p>
+            <p className="text-sm text-gold-600">Pendiente de sorteo.</p>
           ) : null}
           <div className="grid min-w-0 gap-3">
             {pool.matches.map((match) => (

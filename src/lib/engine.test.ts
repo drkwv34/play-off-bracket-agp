@@ -211,6 +211,70 @@ describe("clasificación automática", () => {
     expect(view.semifinals.SF1.first).toBe("p1");
     expect(view.semifinals.SF1.second).toBe("p7");
     expect(view.final.homeId).toBe("p1");
+    expect(view.semifinals.SF1.lotteryResolved).toBe(true);
+    expect(view.semifinals.SF1.lotteryClusters[0]?.sort()).toEqual(["p1", "p7", "p9"].sort());
+  });
+
+  it("mantiene el sorteo editable y propaga tras dos movimientos en un triple empate", () => {
+    function moveOrder(order: PairId[], index: number, direction: -1 | 1): PairId[] {
+      const next = [...order];
+      const target = index + direction;
+      [next[index], next[target]] = [next[target]!, next[index]!];
+      return next;
+    }
+
+    let state = emptyState();
+    const scores: Array<[string, number, number]> = [
+      ["gA-r1-p7-p2", 40, 30],
+      ["gA-r1-p11-p5", 40, 20],
+      ["gA-r2-p7-p11", 30, 40],
+      ["gA-r2-p2-p5", 40, 20],
+      ["gA-r3-p7-p5", 40, 20],
+      ["gA-r3-p2-p11", 40, 30],
+    ];
+    for (const [id, home, away] of scores) {
+      state = fill(state, id, home, away);
+    }
+
+    let view = deriveTournament(state);
+    expect(view.groups.A.played).toBe(6);
+    expect(view.groups.A.needsLottery).toBe(true);
+    expect(view.groups.A.lotteryResolved).toBe(false);
+    expect(view.groups.A.first).toBeNull();
+    expect(view.groups.A.second).toBeNull();
+    expect(view.slots["1A"]).toBeUndefined();
+    expect(view.groups.A.ranked.slice(0, 3).every((row) => row.points === 4 && row.scored === 110 && row.diff === 20)).toBe(true);
+    const cluster = view.groups.A.lotteryClusters[0]!;
+    expect(cluster).toEqual(["p7", "p2", "p11"]);
+
+    const afterFirst = moveOrder(cluster, 2, -1);
+    expect(afterFirst).toEqual(["p7", "p11", "p2"]);
+    state = withLottery(state, "A", afterFirst);
+    view = deriveTournament(state);
+    expect(view.groups.A.lotteryClusters[0]).toEqual(["p7", "p2", "p11"]);
+    expect(view.groups.A.lotteryResolved).toBe(true);
+    expect(view.groups.A.needsLottery).toBe(false);
+    expect(view.groups.A.ranked.slice(0, 3).map((row) => row.id)).toEqual(["p7", "p11", "p2"]);
+    expect(view.groups.A.first).toBe("p7");
+    expect(view.groups.A.second).toBe("p11");
+    expect(view.slots["1A"]).toBe("p7");
+    expect(view.slots["2A"]).toBe("p11");
+    expect(view.semifinals.SF1.teamIds[0]).toBe("p7");
+    expect(view.semifinals.SF2.teamIds[1]).toBe("p11");
+
+    const afterSecond = moveOrder(afterFirst, 1, -1);
+    expect(afterSecond).toEqual(["p11", "p7", "p2"]);
+    state = withLottery(state, "A", afterSecond);
+    view = deriveTournament(state);
+    expect(view.groups.A.lotteryClusters.length).toBe(1);
+    expect(view.groups.A.lotteryResolved).toBe(true);
+    expect(view.groups.A.ranked.slice(0, 3).map((row) => row.id)).toEqual(["p11", "p7", "p2"]);
+    expect(view.groups.A.first).toBe("p11");
+    expect(view.groups.A.second).toBe("p7");
+    expect(view.slots["1A"]).toBe("p11");
+    expect(view.slots["2A"]).toBe("p7");
+    expect(view.semifinals.SF1.teamIds[0]).toBe("p11");
+    expect(view.semifinals.SF2.teamIds[1]).toBe("p7");
   });
 });
 

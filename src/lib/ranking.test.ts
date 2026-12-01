@@ -114,6 +114,8 @@ describe("criterios de desempate", () => {
     );
     expect(ranked.every((row) => row.points === 2 && row.diff === 0 && row.scored === 60)).toBe(true);
     expect(ranked.every((row) => row.needsLottery)).toBe(true);
+    expect(ranked.every((row) => row.resolvedByLottery)).toBe(false);
+    expect(ranked[0]?.lotteryTiedWith).toEqual([A, B, C]);
     expect(uniquePlace(ranked, 1)).toBeNull();
   });
 
@@ -129,6 +131,25 @@ describe("criterios de desempate", () => {
     );
     expect(ranked.map((row) => row.id)).toEqual([C, A, B]);
     expect(ranked.every((row) => row.needsLottery)).toBe(false);
+    expect(ranked.every((row) => row.resolvedByLottery)).toBe(true);
+    expect(ranked.every((row) => row.lotteryTiedWith.join() === [A, B, C].join())).toBe(true);
     expect(uniquePlace(ranked, 1)).toBe(C);
+  });
+
+  it("4. permite reordenar un sorteo ya definido", () => {
+    const results = [
+      result(A, B, 40, 20),
+      result(B, C, 40, 20),
+      result(C, A, 40, 20),
+    ];
+    const afterFirstMove = rankTeams([A, B, C], results, [A, C, B]);
+    expect(afterFirstMove.map((row) => row.id)).toEqual([A, C, B]);
+    expect(afterFirstMove.every((row) => row.resolvedByLottery)).toBe(true);
+    expect(afterFirstMove.every((row) => row.lotteryTiedWith.length === 3)).toBe(true);
+
+    const afterSecondMove = rankTeams([A, B, C], results, [C, A, B]);
+    expect(afterSecondMove.map((row) => row.id)).toEqual([C, A, B]);
+    expect(uniquePlace(afterSecondMove, 1)).toBe(C);
+    expect(uniquePlace(afterSecondMove, 2)).toBe(A);
   });
 });

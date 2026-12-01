@@ -8,10 +8,12 @@ import { ChevronDownIcon, ChevronUpIcon } from "./icons";
 export function LotteryPanel({
   cluster,
   order,
+  settled,
   onChange,
 }: {
   cluster: PairId[];
   order: PairId[];
+  settled: boolean;
   onChange: (next: PairId[]) => void;
 }) {
   const ranked = [
@@ -30,9 +32,16 @@ export function LotteryPanel({
   return (
     <div className="rounded-[12px] bg-[color-mix(in_oklab,var(--gold-500)_10%,white)] px-3 py-3">
       <p className="text-sm font-semibold text-forest-950">Sorteo de desempate</p>
-      <p className="mt-1 text-xs text-ink-soft">
+      <p
+        className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+          settled ? "bg-forest-900 text-gold-400" : "bg-cream-dark text-ink-soft"
+        }`}
+      >
+        {settled ? "Orden definido por sorteo · editable" : "Pendiente de sorteo"}
+      </p>
+      <p className="mt-2 text-xs text-ink-soft">
         El empate no se resuelve con enfrentamiento directo, diferencia ni puntos anotados.
-        Define el orden del sorteo (arriba clasifica mejor).
+        Reordena las parejas tantas veces como haga falta (arriba clasifica mejor).
       </p>
       <ol className="mt-3 space-y-2">
         {ranked.map((id, index) => (
