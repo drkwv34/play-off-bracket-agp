@@ -21,6 +21,7 @@ import {
 } from "./icons";
 import { Dialog } from "./Dialog";
 import { GroupStageTabs, type GroupStageView } from "./GroupStageTabs";
+import { RulesContent } from "./RulesContent";
 import { HorizontalScroller } from "./HorizontalScroller";
 import { GrandFinalHero, PlayoffBracket } from "./PlayoffBracket";
 import { Podium } from "./Podium";
@@ -301,29 +302,7 @@ export function TournamentBoard() {
       </footer>
 
       <Dialog open={rulesOpen} title="Reglamento y puntuación" onClose={() => setRulesOpen(false)} wide>
-        <div className="space-y-4 text-sm leading-6 text-ink-soft">
-          <p>
-            El campeonato reúne 12 parejas en 3 grupos de 4. Se juega todos contra todos (3 rondas, 6 partidas por
-            grupo, 18 en total). Clasifican las 2 mejores de cada grupo.
-          </p>
-          <ul className="list-disc space-y-1 ps-5">
-            <li>
-              Ganador de la partida: <strong>2 puntos</strong>. Perdedor: <strong>0 puntos</strong>.
-            </li>
-            <li>En Cuarenta no hay empate: los marcadores de una partida completada no pueden ser iguales.</li>
-            <li>
-              Desempate, en este orden: 1) enfrentamiento directo (mini-tabla si hay 3 o más); 2) diferencia de puntos
-              (anotados − recibidos); 3) mayor cantidad de puntos anotados; 4) sorteo.
-            </li>
-            <li>Semifinal 1: 1.° A, 2.° B, 1.° B. Semifinal 2: 1.° C, 2.° A, 2.° C. Cada una es un triangular de 3 partidas.</li>
-            <li>
-              Gran Final: 1.° SF1 vs 1.° SF2, a una partida. El 3.° puesto (2.° SF1 vs 2.° SF2) es opcional.
-            </li>
-            <li>
-              Resumen: 18 + 6 + 1 = <strong>25 partidas</strong> (+ 1 opcional).
-            </li>
-          </ul>
-        </div>
+        <RulesContent />
       </Dialog>
 
       <Dialog open={unlockOpen} title="Desbloquear edición" onClose={() => setUnlockOpen(false)}>
