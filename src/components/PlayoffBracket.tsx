@@ -174,6 +174,7 @@ function SemiCard({
   thirdPlaceEnabled,
   editing,
   lotteryOrder,
+  emphasized,
   onOpen,
   onLottery,
 }: {
@@ -182,15 +183,22 @@ function SemiCard({
   thirdPlaceEnabled: boolean;
   editing: boolean;
   lotteryOrder: PairId[];
+  emphasized?: boolean;
   onOpen: () => void;
   onLottery: (poolId: PoolId, order: PairId[]) => void;
 }) {
   return (
-    <article className="surface-lift min-w-0 rounded-[24px] p-2">
+    <article
+      className={`surface-lift min-w-0 rounded-[24px] p-2 ${
+        emphasized ? "outline outline-2 outline-offset-2 outline-gold-500" : ""
+      }`}
+    >
       <div className="rounded-[16px] bg-white px-4 py-4">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-600">Triangular</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-600">
+              {emphasized ? "En juego" : "Triangular"}
+            </p>
             <h3 className="font-display text-2xl text-forest-950">{title}</h3>
             <SlotChips pool={pool} />
           </div>
@@ -252,14 +260,18 @@ function FinalCard({
   championId,
   editing,
   onOpen,
+  anchor,
+  muted,
 }: {
   match: ResolvedMatch;
   championId: PairId | null;
   editing: boolean;
   onOpen: () => void;
+  anchor?: boolean;
+  muted?: boolean;
 }) {
   return (
-    <article className="surface-lift rounded-[24px] p-2">
+    <article id={anchor ? "gran-final" : undefined} className={`surface-lift scroll-mt-6 rounded-[24px] p-2 ${muted ? "opacity-70" : ""}`}>
       <div className="rounded-[16px] bg-forest-950 px-4 py-5 text-[#f6f4ef]">
         <div className="flex items-center justify-center gap-2 text-gold-400">
           <TrophyIcon size={22} strokeWidth={2} />
@@ -324,6 +336,57 @@ function ThirdPlaceBlock({
           <p className="mt-2 text-xs text-muted">Desactivado. El administrador puede habilitar esta partida.</p>
         )}
       </div>
+    </div>
+  );
+}
+
+function FinalLinkCard({ match }: { match: ResolvedMatch }) {
+  const home = match.homeId ? PAIR_BY_ID[match.homeId] : null;
+  const away = match.awayId ? PAIR_BY_ID[match.awayId] : null;
+  return (
+    <a href="#gran-final" className="surface-lift block rounded-[24px] p-2 text-center no-underline">
+      <div className="rounded-[16px] bg-forest-950 px-4 py-5 text-[#f6f4ef]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-400">Gran Final</p>
+        <p className="mt-2 font-display text-2xl leading-tight">Arriba del tablero</p>
+        <p className="mt-2 text-sm text-white/70">
+          {home ? home.label : "1.° Semifinal 1"} vs {away ? away.label : "1.° Semifinal 2"}
+        </p>
+        <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-gold-400">Ver enfrentamiento</p>
+      </div>
+    </a>
+  );
+}
+
+function FeaturedFinalist({
+  seed,
+  pairId,
+  score,
+  winner,
+  align,
+}: {
+  seed: string;
+  pairId: PairId | null;
+  score: number | null;
+  winner: boolean;
+  align: "left" | "right";
+}) {
+  const pair = pairId ? PAIR_BY_ID[pairId] : null;
+  return (
+    <div className={align === "right" ? "text-right" : "text-left"}>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-400">{seed}</p>
+      {pair ? (
+        <>
+          <p className="mt-1 font-display text-2xl leading-tight">{pairLine(pair.id)}</p>
+          <p className="text-sm text-white/70">
+            {pair.players[0]} · {pair.players[1]}
+          </p>
+        </>
+      ) : (
+        <p className="mt-1 text-sm text-white/55">Por definirse</p>
+      )}
+      <p className={`mt-3 font-display text-4xl tabular-nums ${winner ? "text-gold-400" : "text-[#f6f4ef]"}`}>
+        {score === null ? "—" : score}
+      </p>
     </div>
   );
 }
@@ -425,22 +488,35 @@ export function PlayoffBracket({
   onScore,
   onLottery,
   onThirdPlaceEnabled,
+  mode = "full",
+  emphasizeSemis = false,
+  step,
 }: {
   view: DerivedTournament;
   editing: boolean;
   onScore: (matchId: string, score: MatchScore) => void;
   onLottery: (poolId: PoolId, order: PairId[]) => void;
   onThirdPlaceEnabled: (enabled: boolean) => void;
+  mode?: "full" | "semis";
+  emphasizeSemis?: boolean;
+  step?: string;
 }) {
   const [open, setOpen] = useState<EditorTarget | null>(null);
+  const semisOnly = mode === "semis";
 
   return (
-    <section id="playoffs" className="scroll-mt-6">
+    <section id="fase-final" className="scroll-mt-6">
       <div className="mb-6 text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-600">Fase final</p>
-        <h2 className="font-display text-3xl text-forest-950 sm:text-4xl">Llave convergente</h2>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-600">
+          {`${step ? `${step} · ` : ""}${semisOnly ? "Fase final / Semifinales" : "Fase final"}`}
+        </p>
+        <h2 className="font-display text-3xl text-forest-950 sm:text-4xl">
+          {semisOnly ? "Resultados de las semifinales" : "Llave convergente"}
+        </h2>
         <p className="mx-auto mt-1 max-w-2xl text-sm text-ink-soft">
-          Semifinal 1: 1.° A · 2.° B · 1.° B · Semifinal 2: 1.° C · 2.° A · 2.° C · Gran Final a una partida
+          {semisOnly
+            ? "Semifinal 1 y Semifinal 2 ya definieron a sus finalistas. La Gran Final está destacada arriba."
+            : "Semifinal 1: 1.° A · 2.° B · 1.° B · Semifinal 2: 1.° C · 2.° A · 2.° C · Gran Final a una partida"}
         </p>
       </div>
 
@@ -451,24 +527,33 @@ export function PlayoffBracket({
           thirdPlaceEnabled={view.thirdPlaceEnabled}
           editing={editing}
           lotteryOrder={view.state.lottery.SF1 ?? []}
+          emphasized={emphasizeSemis}
           onOpen={() => setOpen("SF1")}
           onLottery={onLottery}
         />
         <Connector side="left" />
         <div>
-          <FinalCard
-            match={view.final}
-            championId={view.podium.first}
-            editing={editing}
-            onOpen={() => setOpen("FINAL")}
-          />
-          <ThirdPlaceBlock
-            enabled={view.thirdPlaceEnabled}
-            editing={editing}
-            match={view.third}
-            onToggle={onThirdPlaceEnabled}
-            onOpen={() => setOpen("THIRD")}
-          />
+          {semisOnly ? (
+            <FinalLinkCard match={view.final} />
+          ) : (
+            <>
+              <FinalCard
+                match={view.final}
+                championId={view.podium.first}
+                editing={editing}
+                muted={emphasizeSemis}
+                anchor
+                onOpen={() => setOpen("FINAL")}
+              />
+              <ThirdPlaceBlock
+                enabled={view.thirdPlaceEnabled}
+                editing={editing}
+                match={view.third}
+                onToggle={onThirdPlaceEnabled}
+                onOpen={() => setOpen("THIRD")}
+              />
+            </>
+          )}
         </div>
         <Connector side="right" />
         <SemiCard
@@ -477,11 +562,101 @@ export function PlayoffBracket({
           thirdPlaceEnabled={view.thirdPlaceEnabled}
           editing={editing}
           lotteryOrder={view.state.lottery.SF2 ?? []}
+          emphasized={emphasizeSemis}
           onOpen={() => setOpen("SF2")}
           onLottery={onLottery}
         />
       </div>
 
+      <EditorDialog
+        target={open}
+        view={view}
+        editing={editing}
+        onClose={() => setOpen(null)}
+        onScore={onScore}
+        onLottery={onLottery}
+      />
+    </section>
+  );
+}
+
+export function GrandFinalHero({
+  view,
+  editing,
+  onScore,
+  onLottery,
+  onThirdPlaceEnabled,
+  step,
+}: {
+  view: DerivedTournament;
+  editing: boolean;
+  onScore: (matchId: string, score: MatchScore) => void;
+  onLottery: (poolId: PoolId, order: PairId[]) => void;
+  onThirdPlaceEnabled: (enabled: boolean) => void;
+  step?: string;
+}) {
+  const [open, setOpen] = useState<EditorTarget | null>(null);
+  const match = view.final;
+  const homeWins = Boolean(match.winnerId && match.winnerId === match.homeId);
+  const awayWins = Boolean(match.winnerId && match.winnerId === match.awayId);
+  const shell = (
+    <div className="rounded-[16px] bg-forest-950 px-5 py-6 text-[#f6f4ef] sm:px-8 sm:py-8">
+      <div className="flex items-center justify-center gap-2 text-gold-400">
+        <TrophyIcon size={22} strokeWidth={2} />
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em]">Gran Final</p>
+      </div>
+      <p className="mt-2 text-center text-sm text-white/65">1.° Semifinal 1 vs 1.° Semifinal 2 · 1 partida decisiva</p>
+      <div className="mt-6 grid items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
+        <FeaturedFinalist
+          seed="1.° Semifinal 1"
+          pairId={match.homeId}
+          score={match.score.home}
+          winner={homeWins}
+          align="left"
+        />
+        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-400">vs</p>
+        <FeaturedFinalist
+          seed="1.° Semifinal 2"
+          pairId={match.awayId}
+          score={match.score.away}
+          winner={awayWins}
+          align="right"
+        />
+      </div>
+      <ChampionBanner pairId={view.podium.first} />
+      {editing ? (
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setOpen("FINAL")}
+            className="inline-flex h-10 items-center rounded-full bg-gold-500 px-4 text-sm font-semibold text-forest-950"
+          >
+            Editar partida
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <section id="gran-final" className="scroll-mt-6">
+      <div className="mb-6 max-w-3xl">
+        {step ? (
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-600">{step}</p>
+        ) : null}
+        <h2 className="font-display text-3xl text-forest-950 sm:text-4xl">Gran Final</h2>
+        <p className="mt-2 text-sm leading-6 text-ink-soft sm:text-base">
+          El 1.° de cada semifinal define al campeón en una sola partida. El 3.° puesto es opcional y honorífico.
+        </p>
+      </div>
+      <article className="surface-lift rounded-[24px] p-2">{shell}</article>
+      <ThirdPlaceBlock
+        enabled={view.thirdPlaceEnabled}
+        editing={editing}
+        match={view.third}
+        onToggle={onThirdPlaceEnabled}
+        onOpen={() => setOpen("THIRD")}
+      />
       <EditorDialog
         target={open}
         view={view}
