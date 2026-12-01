@@ -1,8 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { GROUP_META, qualifierDestination } from "@/lib/catalog";
 import { useTournament } from "@/hooks/useTournament";
+import {
+  activeStageFromView,
+  orderedSectionsFromStage,
+  STAGE_PILLS,
+  type PageSectionId,
+} from "@/lib/tournament";
 import type { GroupId, RankedTeam } from "@/lib/types";
 import {
   CardsMark,
@@ -16,15 +22,10 @@ import {
 import { Dialog } from "./Dialog";
 import { GroupStageTabs, type GroupStageView } from "./GroupStageTabs";
 import { HorizontalScroller } from "./HorizontalScroller";
-import { PlayoffBracket } from "./PlayoffBracket";
+import { GrandFinalHero, PlayoffBracket } from "./PlayoffBracket";
 import { Podium } from "./Podium";
 import { PoolCard } from "./PoolCard";
-
-const NAV = [
-  { href: "#playoffs", label: "Fase final" },
-  { href: "#grupos", label: "Fase de grupos" },
-  { href: "#podio", label: "Podio" },
-];
+import { StageRail } from "./StageRail";
 
 function groupBadge(groupId: GroupId) {
   return (row: RankedTeam) => {
@@ -47,11 +48,107 @@ export function TournamentBoard() {
   const fileRef = useRef<HTMLInputElement>(null);
   const { view } = app;
   const progress = Math.round((view.requiredPlayed / view.requiredTotal) * 100);
+  const stage = activeStageFromView(view);
+  const sections = orderedSectionsFromStage(stage);
+  const skipHref = STAGE_PILLS.find((pill) => pill.stage === stage)?.href ?? "#fase-grupos";
+
+  const sectionStep = (id: PageSectionId) =>
+    String(sections.indexOf(id) + 1).padStart(2, "0");
+
+  const groupsSection = (
+    <section id="fase-grupos" className="scroll-mt-6">
+      <SectionTitle
+        step={sectionStep("groups")}
+        title="Fase de grupos"
+        text="Tres grupos de 4 parejas. Todos contra todos: 6 partidas por grupo, 18 en total. Clasifican el 1.° y 2.° de cada grupo."
+      />
+      <p className="mt-4 rounded-[16px] bg-forest-950 px-4 py-3 text-center text-sm text-gold-400">
+        Clasifican 6 parejas: 1.° y 2.° de A, B y C. Semifinal 1 espera a 1.° A, 2.° B y 1.° B; Semifinal 2 espera a
+        1.° C, 2.° A y 2.° C.
+      </p>
+      <div className="mt-6">
+        <GroupStageTabs value={groupView} onChange={setGroupView} />
+      </div>
+      <p className="mt-3 text-xs text-muted sm:hidden">Desliza en horizontal para ver los tres grupos a la vez.</p>
+      <HorizontalScroller className="mt-6">
+        <div
+          role="tabpanel"
+          id="group-stage-panel"
+          aria-labelledby={`group-tab-${groupView}`}
+          className="grid min-w-[1024px] grid-cols-3 gap-6"
+        >
+          {(["A", "B", "C"] as const).map((id) => (
+            <PoolCard
+              key={id}
+              title={GROUP_META[id].title}
+              subtitle="4 parejas · todos contra todos"
+              pool={view.groups[id]}
+              qualifyCount={2}
+              badgeFor={groupBadge(id)}
+              view={groupView}
+              editing={app.editing}
+              lotteryOrder={app.state.lottery[id] ?? []}
+              onScore={app.saveScore}
+              onLottery={app.saveLottery}
+            />
+          ))}
+        </div>
+      </HorizontalScroller>
+    </section>
+  );
+
+  const playoffsSection = (
+    <PlayoffBracket
+      view={view}
+      editing={app.editing}
+      onScore={app.saveScore}
+      onLottery={app.saveLottery}
+      onThirdPlaceEnabled={app.saveThirdPlaceEnabled}
+      mode={stage === "final" ? "semis" : "full"}
+      emphasizeSemis={stage === "semifinals"}
+      step={sectionStep("playoffs")}
+    />
+  );
+
+  const grandFinalSection = (
+    <GrandFinalHero
+      view={view}
+      editing={app.editing}
+      onScore={app.saveScore}
+      onLottery={app.saveLottery}
+      onThirdPlaceEnabled={app.saveThirdPlaceEnabled}
+      step={sectionStep("grandFinal")}
+    />
+  );
+
+  const podiumSection = (
+    <section id="podio" className="scroll-mt-6">
+      <SectionTitle
+        step={sectionStep("podium")}
+        title="Podio con premios"
+        text={
+          view.thirdPlaceEnabled
+            ? "El 1.° y 2.° lugar tienen premio. El tercer puesto, si se juega, es honorífico."
+            : "Campeón y subcampeón se definen en la Gran Final. Ambos tienen premio."
+        }
+      />
+      <div className="mt-6">
+        <Podium podium={view.podium} showThird={view.thirdPlaceEnabled} />
+      </div>
+    </section>
+  );
+
+  const sectionNodes: Record<PageSectionId, ReactNode> = {
+    groups: groupsSection,
+    playoffs: playoffsSection,
+    grandFinal: grandFinalSection,
+    podium: podiumSection,
+  };
 
   return (
     <div className="relative z-10">
       <a
-        href="#playoffs"
+        href={skipHref}
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2"
       >
         Saltar al tablero
@@ -90,15 +187,7 @@ export function TournamentBoard() {
         </div>
         <div className="gold-rule" />
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
-          {NAV.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="rounded-full px-3 py-1.5 text-sm text-white/80 hover:bg-white/10 hover:text-white"
-            >
-              {item.label}
-            </a>
-          ))}
+          <StageRail active={stage} />
           <button
             type="button"
             onClick={() => setRulesOpen(true)}
@@ -167,68 +256,9 @@ export function TournamentBoard() {
 
       <main className="mx-auto max-w-7xl space-y-12 px-4 py-8 sm:px-6 sm:py-12">
         {!app.hydrated ? <p className="text-sm text-muted">Cargando tablero…</p> : null}
-
-        <PlayoffBracket
-          view={view}
-          editing={app.editing}
-          onScore={app.saveScore}
-          onLottery={app.saveLottery}
-          onThirdPlaceEnabled={app.saveThirdPlaceEnabled}
-        />
-
-        <p className="rounded-[16px] bg-forest-950 px-4 py-3 text-center text-sm text-gold-400">
-          Clasifican 6 parejas: 1.° y 2.° de A, B y C. Semifinal 1 espera a 1.° A, 2.° B y 1.° B; Semifinal 2 espera a
-          1.° C, 2.° A y 2.° C.
-        </p>
-
-        <section id="grupos" className="scroll-mt-6">
-          <SectionTitle
-            step="01"
-            title="Fase de grupos"
-            text="Tres grupos de 4 parejas. Todos contra todos: 6 partidas por grupo, 18 en total. Clasifican el 1.° y 2.° de cada grupo."
-          />
-          <GroupStageTabs value={groupView} onChange={setGroupView} />
-          <p className="mt-3 text-xs text-muted sm:hidden">Desliza en horizontal para ver los tres grupos a la vez.</p>
-          <HorizontalScroller className="mt-6">
-            <div
-              role="tabpanel"
-              id="group-stage-panel"
-              aria-labelledby={`group-tab-${groupView}`}
-              className="grid min-w-[1024px] grid-cols-3 gap-6"
-            >
-              {(["A", "B", "C"] as const).map((id) => (
-                <PoolCard
-                  key={id}
-                  title={GROUP_META[id].title}
-                  subtitle="4 parejas · todos contra todos"
-                  pool={view.groups[id]}
-                  qualifyCount={2}
-                  badgeFor={groupBadge(id)}
-                  view={groupView}
-                  editing={app.editing}
-                  lotteryOrder={app.state.lottery[id] ?? []}
-                  onScore={app.saveScore}
-                  onLottery={app.saveLottery}
-                />
-              ))}
-            </div>
-          </HorizontalScroller>
-        </section>
-
-        <section id="podio" className="scroll-mt-6">
-          <SectionTitle
-            step="02"
-            title="Podio con premios"
-            text={
-              view.thirdPlaceEnabled
-                ? "El 1.° y 2.° lugar tienen premio. El tercer puesto, si se juega, es honorífico."
-                : "Campeón y subcampeón se definen en la Gran Final. Ambos tienen premio."
-            }
-          />
-          <div className="mt-6">
-            <Podium podium={view.podium} showThird={view.thirdPlaceEnabled} />
-          </div>
-        </section>
+        {sections.map((id) => (
+          <Fragment key={id}>{sectionNodes[id]}</Fragment>
+        ))}
       </main>
 
       <footer className="border-t border-linen">
