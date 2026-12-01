@@ -15,6 +15,8 @@ import {
 } from "./icons";
 import { BestSecondCard } from "./BestSecondCard";
 import { Dialog } from "./Dialog";
+import { GroupStageTabs, type GroupStageView } from "./GroupStageTabs";
+import { HorizontalScroller } from "./HorizontalScroller";
 import { PlayoffBracket } from "./PlayoffBracket";
 import { Podium } from "./Podium";
 import { PoolCard } from "./PoolCard";
@@ -42,6 +44,7 @@ export function TournamentBoard() {
   const [password, setPassword] = useState("");
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const [groupView, setGroupView] = useState<GroupStageView>("table");
   const fileRef = useRef<HTMLInputElement>(null);
   const { view } = app;
   const progress = Math.round((view.requiredPlayed / view.requiredTotal) * 100);
@@ -72,10 +75,10 @@ export function TournamentBoard() {
             <div className="flex items-center justify-between text-sm">
               <span className="text-white/75">Progreso del campeonato</span>
               <span className="font-semibold tabular-nums text-gold-400">
-                {view.requiredPlayed} / {view.requiredTotal} partidos
+                {view.requiredPlayed} / {view.requiredTotal} partidas
               </span>
             </div>
-            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10">
+            <div className="mt-2 h-2.5 overflow-clip rounded-full bg-white/10">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-gold-600 to-gold-400 transition-[width] duration-300 ease-out"
                 style={{ width: `${progress}%` }}
@@ -161,7 +164,7 @@ export function TournamentBoard() {
         </div>
       ) : null}
 
-      <main className="mx-auto max-w-7xl space-y-12 overflow-x-hidden px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto max-w-7xl space-y-12 px-4 py-8 sm:px-6 sm:py-12">
         {!app.hydrated ? <p className="text-sm text-muted">Cargando tablero…</p> : null}
 
         <PlayoffBracket
@@ -180,11 +183,17 @@ export function TournamentBoard() {
           <SectionTitle
             step="01"
             title="Fase de grupos"
-            text="Tres grupos de 4 parejas. Todos contra todos: 6 partidos por grupo, 18 en total. El 1° de cada grupo clasifica. Entre los tres 2° sale el Mejor 2°."
+            text="Tres grupos de 4 parejas. Todos contra todos: 6 partidas por grupo, 18 en total. El 1° de cada grupo clasifica. Entre los tres 2° sale el Mejor 2°."
           />
+          <GroupStageTabs value={groupView} onChange={setGroupView} />
           <p className="mt-3 text-xs text-muted sm:hidden">Desliza en horizontal para ver los tres grupos a la vez.</p>
-          <div className="mt-6 overflow-x-auto overscroll-contain">
-            <div className="grid min-w-[1024px] grid-cols-3 gap-6">
+          <HorizontalScroller className="mt-6">
+            <div
+              role="tabpanel"
+              id="group-stage-panel"
+              aria-labelledby={`group-tab-${groupView}`}
+              className="grid min-w-[1024px] grid-cols-3 gap-6"
+            >
               {(["A", "B", "C"] as const).map((id) => (
                 <PoolCard
                   key={id}
@@ -194,6 +203,7 @@ export function TournamentBoard() {
                   qualifyCount={1}
                   highlightIds={bestSecondId && view.groups[id].second === bestSecondId ? [bestSecondId] : []}
                   badgeFor={groupBadge(id, bestSecondId)}
+                  view={groupView}
                   editing={app.editing}
                   lotteryOrder={app.state.lottery[id] ?? []}
                   onScore={app.saveScore}
@@ -201,7 +211,7 @@ export function TournamentBoard() {
                 />
               ))}
             </div>
-          </div>
+          </HorizontalScroller>
           <div className="mt-6">
             <BestSecondCard
               bestSecond={view.bestSecond}
@@ -216,7 +226,7 @@ export function TournamentBoard() {
           <SectionTitle
             step="02"
             title="Podio con premios"
-            text="Campeón y subcampeón se definen en la Gran Final. Ambos tienen premio. No hay partido por el tercer puesto."
+            text="Campeón y subcampeón se definen en la Gran Final. Ambos tienen premio. No hay partida por el tercer puesto."
           />
           <div className="mt-6">
             <Podium podium={view.podium} />
@@ -248,14 +258,14 @@ export function TournamentBoard() {
       <Dialog open={rulesOpen} title="Reglamento y puntuación" onClose={() => setRulesOpen(false)} wide>
         <div className="space-y-4 text-sm leading-6 text-ink-soft">
           <p>
-            El campeonato reúne 12 parejas en 3 grupos de 4. Se juega todos contra todos (3 rondas, 6 partidos
+            El campeonato reúne 12 parejas en 3 grupos de 4. Se juega todos contra todos (3 rondas, 6 partidas
             por grupo, 18 en total). Clasifican el 1° de cada grupo y el Mejor 2° entre los tres segundos.
           </p>
           <ul className="list-disc space-y-1 ps-5">
             <li>
-              Ganador del partido: <strong>2 puntos</strong>. Perdedor: <strong>0 puntos</strong>.
+              Ganador de la partida: <strong>2 puntos</strong>. Perdedor: <strong>0 puntos</strong>.
             </li>
-            <li>En Cuarenta no hay empate: los marcadores de un partido completado no pueden ser iguales.</li>
+            <li>En Cuarenta no hay empate: los marcadores de una partida completada no pueden ser iguales.</li>
             <li>
               Desempate, en este orden: 1) enfrentamiento directo (mini-tabla si hay 3 o más); 2) diferencia de
               puntos (anotados − recibidos); 3) mayor cantidad de puntos anotados; 4) sorteo.
@@ -263,7 +273,7 @@ export function TournamentBoard() {
             <li>Semifinal 1: 1° A vs Mejor 2°. Semifinal 2: 1° B vs 1° C. Cada serie se juega a ida y vuelta.</li>
             <li>Gran Final: ganador SF1 vs ganador SF2, también a ida y vuelta. No hay tercer puesto.</li>
             <li>
-              Resumen: 18 + 6 = <strong>24 partidos</strong>.
+              Resumen: 18 + 6 = <strong>24 partidas</strong>.
             </li>
           </ul>
         </div>

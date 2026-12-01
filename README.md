@@ -20,7 +20,7 @@ El tablero es de solo lectura por defecto. En el pie hay un candado discreto. La
 
 `AGP-CUARENTA-2026`
 
-Con el modo edición se cargan marcadores en línea, se limpia un partido, se resuelve un sorteo, y se puede exportar / importar JSON o reiniciar resultados. Las series de playoffs se editan en un modal, sin alterar la geometría del cuadro.
+Con el modo edición se cargan marcadores en línea, se limpia una partida, se resuelve un sorteo, y se puede exportar / importar JSON o reiniciar resultados. Las series de playoffs se editan en un modal, sin alterar la geometría del cuadro.
 
 ## Persistencia
 
@@ -29,7 +29,7 @@ Con el modo edición se cargan marcadores en línea, se limpia un partido, se re
 
 ## Dinámica
 
-18 partidos de grupos + 6 de series (ida y vuelta) = **24 partidos**. Ganador 2 pts, perdedor 0. Sin empates en un partido.
+18 partidas de grupos + 6 de series (ida y vuelta) = **24 partidas**. Ganador 2 pts, perdedor 0. Sin empates en una partida.
 
 - Clasifican el 1° de A, B y C, más el Mejor 2° entre los tres segundos.
 - Semifinal 1: 1° A vs Mejor 2°. Semifinal 2: 1° B vs 1° C.

@@ -18,7 +18,7 @@ export function StandingsTable({
   if (ranked.length === 0) {
     return (
       <p className="rounded-[12px] bg-cream px-3 py-4 text-sm text-muted">
-        La tabla se calcula al registrar los partidos de este grupo.
+        La tabla se calcula al registrar las partidas de este grupo.
       </p>
     );
   }

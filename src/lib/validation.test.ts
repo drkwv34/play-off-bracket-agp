@@ -7,7 +7,7 @@ describe("validación de marcadores", () => {
     expect(validateScores(0, 1)).toEqual({ ok: true });
   });
 
-  it("rechaza empates de un partido completado", () => {
+  it("rechaza empates de una partida completada", () => {
     expect(validateScores(40, 40)).toEqual({ ok: false, code: "tie" });
     expect(validateScores(0, 0)).toEqual({ ok: false, code: "tie" });
   });

@@ -18,7 +18,7 @@ describe("estructura del campeonato", () => {
     expect(GROUP_PAIRS.C).toEqual(["p8", "p3", "p10", "p6"]);
   });
 
-  it("suma 18 grupos + 4 semifinales + 2 de gran final = 24 partidos, sin tercer puesto", () => {
+  it("suma 18 grupos + 4 semifinales + 2 de gran final = 24 partidas, sin tercer puesto", () => {
     expect(GROUP_MATCHES).toHaveLength(18);
     expect(SF1_MATCHES).toHaveLength(2);
     expect(SF2_MATCHES).toHaveLength(2);
