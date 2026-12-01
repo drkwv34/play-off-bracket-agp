@@ -6,6 +6,7 @@ import type { DerivedSeries, DerivedTournament } from "@/lib/engine";
 import { pairLine, scoreOrDash } from "@/lib/format";
 import type { MatchScore, PairId, PoolId, SeriesId } from "@/lib/types";
 import { Dialog } from "./Dialog";
+import { HorizontalScroller } from "./HorizontalScroller";
 import { LotteryPanel } from "./LotteryPanel";
 import { MatchCard } from "./MatchCard";
 import { TrophyIcon } from "./icons";
@@ -48,7 +49,7 @@ function TeamBar({
 
   return (
     <div
-      className={`shadow-ring flex overflow-hidden rounded-[12px] ${
+      className={`shadow-ring flex overflow-clip rounded-[12px] ${
         winner ? "bg-[color-mix(in_oklab,var(--gold-500)_16%,white)]" : "bg-white"
       }`}
     >
@@ -197,7 +198,7 @@ export function PlayoffBracket({
 
   return (
     <section id="playoffs" className="scroll-mt-6">
-      <div className="overflow-x-auto overscroll-contain">
+      <HorizontalScroller>
         <div className="min-w-[1024px] px-1 py-2">
           <div className="mb-6 text-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-600">Playoffs</p>
@@ -278,7 +279,7 @@ export function PlayoffBracket({
             </p>
           )}
         </div>
-      </div>
+      </HorizontalScroller>
 
       <Dialog open={Boolean(series)} title={series?.title ?? "Serie"} onClose={() => setOpen(null)} wide>
         {series ? (
@@ -289,7 +290,9 @@ export function PlayoffBracket({
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Ida</p>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+                  Partida de ida
+                </p>
                 <MatchCard
                   key={`${series.ida.id}-${String(series.ida.score.home)}-${String(series.ida.score.away)}`}
                   match={series.ida}
@@ -298,7 +301,9 @@ export function PlayoffBracket({
                 />
               </div>
               <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Vuelta</p>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+                  Partida de vuelta
+                </p>
                 <MatchCard
                   key={`${series.vuelta.id}-${String(series.vuelta.score.home)}-${String(series.vuelta.score.away)}`}
                   match={series.vuelta}

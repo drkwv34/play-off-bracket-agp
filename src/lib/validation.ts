@@ -45,9 +45,9 @@ export function scoreIssueMessage(
     case "not-integer":
       return "Ingresa solo números enteros.";
     case "incomplete":
-      return "Completa los puntos de ambas parejas o deja el partido vacío.";
+      return "Completa los puntos de ambas parejas o deja la partida vacía.";
     case "empty":
-      return "Partido sin jugar.";
+      return "Partida sin jugar.";
     default:
       return "Marcador no válido.";
   }

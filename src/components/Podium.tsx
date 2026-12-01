@@ -21,7 +21,7 @@ function PlaceCard({
   };
 
   return (
-    <article className={`relative overflow-hidden rounded-[24px] bg-gradient-to-b p-2 ${tones[tone]}`}>
+    <article className={`relative overflow-clip rounded-[24px] bg-gradient-to-b p-2 ${tones[tone]}`}>
       <div className="rounded-[16px] bg-white/70 px-4 py-5 backdrop-blur-[2px]">
         <div className="flex items-start justify-between gap-3">
           <div>
