@@ -1,29 +1,39 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { GROUP_META, SEMI_META } from "@/lib/catalog";
+import { GROUP_META } from "@/lib/catalog";
 import { useTournament } from "@/hooks/useTournament";
+import type { GroupId, RankedTeam } from "@/lib/types";
 import {
   CardsMark,
   DownloadIcon,
   LockIcon,
   ResetIcon,
   ScrollIcon,
-  TrophyIcon,
   UnlockIcon,
   UploadIcon,
 } from "./icons";
+import { BestSecondCard } from "./BestSecondCard";
 import { Dialog } from "./Dialog";
-import { MatchCard } from "./MatchCard";
+import { PlayoffBracket } from "./PlayoffBracket";
 import { Podium } from "./Podium";
 import { PoolCard } from "./PoolCard";
 
 const NAV = [
+  { href: "#playoffs", label: "Playoffs" },
   { href: "#grupos", label: "Fase de grupos" },
-  { href: "#semifinales", label: "Semifinales" },
-  { href: "#final", label: "Gran Final" },
   { href: "#podio", label: "Podio" },
 ];
+
+function groupBadge(groupId: GroupId, bestSecondId: RankedTeam["id"] | null) {
+  return (row: RankedTeam) => {
+    if (row.needsLottery) return null;
+    if (row.rank === 1) return `1° ${groupId}`;
+    if (row.rank === 2 && bestSecondId === row.id) return "Mejor 2°";
+    if (row.rank === 2) return "2°";
+    return null;
+  };
+}
 
 export function TournamentBoard() {
   const app = useTournament();
@@ -34,13 +44,13 @@ export function TournamentBoard() {
   const [resetOpen, setResetOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const { view } = app;
-
   const progress = Math.round((view.requiredPlayed / view.requiredTotal) * 100);
+  const bestSecondId = view.bestSecond.id;
 
   return (
     <div className="relative z-10">
       <a
-        href="#grupos"
+        href="#playoffs"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2"
       >
         Saltar al tablero
@@ -71,10 +81,7 @@ export function TournamentBoard() {
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <p className="mt-1 text-xs text-white/55">
-              18 grupos + 6 semifinales + 1 gran final
-              {view.optionalPlayed ? " · 3.° puesto jugado" : ""}
-            </p>
+            <p className="mt-1 text-xs text-white/55">18 grupos + 6 ida y vuelta</p>
           </div>
         </div>
         <div className="gold-rule" />
@@ -155,111 +162,62 @@ export function TournamentBoard() {
       ) : null}
 
       <main className="mx-auto max-w-7xl space-y-12 overflow-x-hidden px-4 py-8 sm:px-6 sm:py-12">
-        {!app.hydrated ? (
-          <p className="text-sm text-muted">Cargando tablero…</p>
-        ) : null}
+        {!app.hydrated ? <p className="text-sm text-muted">Cargando tablero…</p> : null}
+
+        <PlayoffBracket
+          view={view}
+          editing={app.editing}
+          onScore={app.saveScore}
+          onLottery={app.saveLottery}
+        />
+
+        <p className="rounded-[16px] bg-forest-950 px-4 py-3 text-center text-sm text-gold-400">
+          Clasifican el 1° de cada grupo y el Mejor 2° de los tres segundos. La Semifinal 1 espera a 1° A y al
+          Mejor 2°; la Semifinal 2 espera a 1° B y 1° C.
+        </p>
 
         <section id="grupos" className="scroll-mt-6">
           <SectionTitle
             step="01"
             title="Fase de grupos"
-            text="Tres grupos de 4 parejas. Todos contra todos: 6 partidos por grupo, 18 en total. Clasifican el 1.° y 2.° de cada grupo."
+            text="Tres grupos de 4 parejas. Todos contra todos: 6 partidos por grupo, 18 en total. El 1° de cada grupo clasifica. Entre los tres 2° sale el Mejor 2°."
           />
-          <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-3">
-            {(["A", "B", "C"] as const).map((id) => (
-              <PoolCard
-                key={id}
-                title={GROUP_META[id].title}
-                subtitle="4 parejas · todos contra todos"
-                pool={view.groups[id]}
-                qualifyCount={2}
-                editing={app.editing}
-                lotteryOrder={app.state.lottery[id] ?? []}
-                onScore={app.saveScore}
-                onLottery={app.saveLottery}
-              />
-            ))}
-          </div>
-        </section>
-
-        <FlowNote>
-          Clasifican 6 parejas: 1.° y 2.° de A, B y C. El cruce de semifinales se llena solo cuando cada grupo completa sus 6 partidos.
-        </FlowNote>
-
-        <section id="semifinales" className="scroll-mt-6">
-          <SectionTitle
-            step="02"
-            title="Semifinales"
-            text="Dos grupos de 3. Todos contra todos (3 partidos por semifinal). El 1.° va a la Gran Final y el 2.° al partido opcional por el 3.° puesto."
-          />
-          <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-2">
-            {(["SF1", "SF2"] as const).map((id) => (
-              <PoolCard
-                key={id}
-                title={SEMI_META[id].title}
-                subtitle={SEMI_META[id].slots.join(" · ")}
-                pool={view.semifinals[id]}
-                qualifyCount={1}
-                editing={app.editing}
-                lotteryOrder={app.state.lottery[id] ?? []}
-                onScore={app.saveScore}
-                onLottery={app.saveLottery}
-              />
-            ))}
-          </div>
-        </section>
-
-        <FlowNote>
-          Gran Final: 1.° Semifinal 1 vs 1.° Semifinal 2. El 2.° de cada semifinal puede disputar el tercer puesto.
-        </FlowNote>
-
-        <section id="final" className="scroll-mt-6">
-          <SectionTitle
-            step="03"
-            title="Gran Final y tercer puesto"
-            text="La final define campeones y subcampeones, ambos con premio. El 3.° puesto es opcional y no tiene premio."
-          />
-          <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-2">
-            <div className="surface-lift rounded-[24px] p-2">
-              <div className="rounded-[16px] bg-forest-950 px-5 py-5 text-[#f6f4ef]">
-                <div className="flex items-center gap-2 text-gold-400">
-                  <TrophyIcon size={20} strokeWidth={2} />
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em]">Gran Final</p>
-                </div>
-                <h3 className="mt-2 font-display text-3xl">Campeones del Torneo</h3>
-                <p className="mt-1 text-sm text-white/65">1.° Semifinal 1 vs 1.° Semifinal 2</p>
-                <div className="mt-4">
-                  <MatchCard
-                    key={`${view.final.id}-${String(view.final.score.home)}-${String(view.final.score.away)}`}
-                    match={view.final}
-                    editing={app.editing}
-                    onSave={(score) => app.saveScore(view.final.id, score)}
-                  />
-                </div>
-              </div>
+          <p className="mt-3 text-xs text-muted sm:hidden">Desliza en horizontal para ver los tres grupos a la vez.</p>
+          <div className="mt-6 overflow-x-auto overscroll-contain">
+            <div className="grid min-w-[1024px] grid-cols-3 gap-6">
+              {(["A", "B", "C"] as const).map((id) => (
+                <PoolCard
+                  key={id}
+                  title={GROUP_META[id].title}
+                  subtitle="4 parejas · todos contra todos"
+                  pool={view.groups[id]}
+                  qualifyCount={1}
+                  highlightIds={bestSecondId && view.groups[id].second === bestSecondId ? [bestSecondId] : []}
+                  badgeFor={groupBadge(id, bestSecondId)}
+                  editing={app.editing}
+                  lotteryOrder={app.state.lottery[id] ?? []}
+                  onScore={app.saveScore}
+                  onLottery={app.saveLottery}
+                />
+              ))}
             </div>
-            <div className="surface-lift rounded-[24px] p-2">
-              <div className="rounded-[16px] bg-white px-5 py-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-                  Partido por el tercer puesto · opcional
-                </p>
-                <h3 className="mt-2 font-display text-3xl text-forest-950">3.° Lugar</h3>
-                <p className="mt-1 text-sm text-ink-soft">2.° Semifinal 1 vs 2.° Semifinal 2 · sin premio</p>
-                <div className="mt-4">
-                  <MatchCard
-                    key={`${view.third.id}-${String(view.third.score.home)}-${String(view.third.score.away)}`}
-                    match={view.third}
-                    editing={app.editing}
-                    onSave={(score) => app.saveScore(view.third.id, score)}
-                  />
-                </div>
-              </div>
-            </div>
+          </div>
+          <div className="mt-6">
+            <BestSecondCard
+              bestSecond={view.bestSecond}
+              editing={app.editing}
+              lotteryOrder={app.state.lottery.BEST2 ?? []}
+              onLottery={(order) => app.saveLottery("BEST2", order)}
+            />
           </div>
         </section>
 
         <section id="podio" className="scroll-mt-6">
-          <SectionTitle step="04" title="Podio con premios" text="El 1.° y 2.° lugar tienen premio. El tercer puesto, si se juega, es honorífico." />
+          <SectionTitle
+            step="02"
+            title="Podio con premios"
+            text="Campeón y subcampeón se definen en la Gran Final. Ambos tienen premio. No hay partido por el tercer puesto."
+          />
           <div className="mt-6">
             <Podium podium={view.podium} />
           </div>
@@ -270,7 +228,11 @@ export function TournamentBoard() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-5 sm:px-6">
           <p className="text-xs text-muted">
             Campeonato de Cuarenta · Agroprotege
-            {app.remoteEnabled ? (app.remoteOk ? " · sincronizado" : " · guardado local y en la nube") : " · guardado en este dispositivo"}
+            {app.remoteEnabled
+              ? app.remoteOk
+                ? " · sincronizado"
+                : " · guardado local y en la nube"
+              : " · guardado en este dispositivo"}
           </p>
           <button
             type="button"
@@ -286,17 +248,23 @@ export function TournamentBoard() {
       <Dialog open={rulesOpen} title="Reglamento y puntuación" onClose={() => setRulesOpen(false)} wide>
         <div className="space-y-4 text-sm leading-6 text-ink-soft">
           <p>
-            El campeonato reúne 12 parejas en 3 grupos de 4. Se juega todos contra todos (3 rondas, 6 partidos por grupo, 18 en total). Clasifican las 2 mejores de cada grupo.
+            El campeonato reúne 12 parejas en 3 grupos de 4. Se juega todos contra todos (3 rondas, 6 partidos
+            por grupo, 18 en total). Clasifican el 1° de cada grupo y el Mejor 2° entre los tres segundos.
           </p>
           <ul className="list-disc space-y-1 ps-5">
-            <li>Ganador del partido: <strong>2 puntos</strong>. Perdedor: <strong>0 puntos</strong>.</li>
+            <li>
+              Ganador del partido: <strong>2 puntos</strong>. Perdedor: <strong>0 puntos</strong>.
+            </li>
             <li>En Cuarenta no hay empate: los marcadores de un partido completado no pueden ser iguales.</li>
             <li>
-              Desempate, en este orden: 1) enfrentamiento directo (mini-tabla si hay 3 o más); 2) diferencia de puntos (anotados − recibidos); 3) mayor cantidad de puntos anotados; 4) sorteo.
+              Desempate, en este orden: 1) enfrentamiento directo (mini-tabla si hay 3 o más); 2) diferencia de
+              puntos (anotados − recibidos); 3) mayor cantidad de puntos anotados; 4) sorteo.
             </li>
-            <li>Semifinal 1: 1.° A, 2.° B, 1.° B. Semifinal 2: 1.° C, 2.° A, 2.° C.</li>
-            <li>Gran Final: 1.° SF1 vs 1.° SF2. 3.° puesto opcional: 2.° SF1 vs 2.° SF2.</li>
-            <li>Resumen: 18 + 6 + 1 = <strong>25 partidos</strong> (+ 1 opcional).</li>
+            <li>Semifinal 1: 1° A vs Mejor 2°. Semifinal 2: 1° B vs 1° C. Cada serie se juega a ida y vuelta.</li>
+            <li>Gran Final: ganador SF1 vs ganador SF2, también a ida y vuelta. No hay tercer puesto.</li>
+            <li>
+              Resumen: 18 + 6 = <strong>24 partidos</strong>.
+            </li>
           </ul>
         </div>
       </Dialog>
@@ -316,7 +284,14 @@ export function TournamentBoard() {
           }}
         >
           <p className="text-sm text-ink-soft">Ingresa la clave de organización para cargar marcadores en el tablero.</p>
-          <input type="text" name="username" autoComplete="username" className="sr-only" defaultValue="agroprotege" tabIndex={-1} />
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            className="sr-only"
+            defaultValue="agroprotege"
+            tabIndex={-1}
+          />
           <input
             type="password"
             autoComplete="current-password"
@@ -337,7 +312,8 @@ export function TournamentBoard() {
 
       <Dialog open={resetOpen} title="Reiniciar resultados" onClose={() => setResetOpen(false)}>
         <p className="text-sm text-ink-soft">
-          Se borrarán todos los marcadores y sorteos. Las parejas y el cuadro se mantienen. Esta acción no se puede deshacer.
+          Se borrarán todos los marcadores y sorteos. Las parejas y el cuadro se mantienen. Esta acción no se
+          puede deshacer.
         </p>
         <div className="mt-4 flex gap-2">
           <button
@@ -366,11 +342,5 @@ function SectionTitle({ step, title, text }: { step: string; title: string; text
       <h2 className="font-display text-3xl text-forest-950 sm:text-4xl">{title}</h2>
       <p className="mt-2 text-sm leading-6 text-ink-soft sm:text-base">{text}</p>
     </div>
-  );
-}
-
-function FlowNote({ children }: { children: string }) {
-  return (
-    <p className="rounded-[16px] bg-forest-950 px-4 py-3 text-center text-sm text-gold-400">{children}</p>
   );
 }

@@ -15,7 +15,7 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   title: "Campeonato de Cuarenta · Agroprotege",
   description:
-    "Tablero y play-off bracket del Campeonato de Cuarenta de Agroprotege: 12 parejas, fase de grupos, semifinales y gran final.",
+    "Tablero y play-off bracket del Campeonato de Cuarenta de Agroprotege: 12 parejas, fase de grupos, series ida y vuelta y gran final.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

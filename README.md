@@ -1,6 +1,6 @@
 # Campeonato de Cuarenta · Agroprotege
 
-Tablero interactivo y play-off bracket del Campeonato de Cuarenta de Agroprotege: 12 parejas, fase de grupos, semifinales, gran final y tercer puesto opcional.
+Tablero interactivo y play-off bracket del Campeonato de Cuarenta de Agroprotege: 12 parejas, fase de grupos, series de ida y vuelta y Gran Final.
 
 ## Uso
 
@@ -20,7 +20,7 @@ El tablero es de solo lectura por defecto. En el pie hay un candado discreto. La
 
 `AGP-CUARENTA-2026`
 
-Con el modo edición se cargan marcadores en línea, se limpia un partido, se resuelve un sorteo, y se puede exportar / importar JSON o reiniciar resultados.
+Con el modo edición se cargan marcadores en línea, se limpia un partido, se resuelve un sorteo, y se puede exportar / importar JSON o reiniciar resultados. Las series de playoffs se editan en un modal, sin alterar la geometría del cuadro.
 
 ## Persistencia
 
@@ -29,4 +29,9 @@ Con el modo edición se cargan marcadores en línea, se limpia un partido, se re
 
 ## Dinámica
 
-18 partidos de grupos + 6 semifinales + 1 gran final = **25 partidos** (+ 1 opcional por el 3.° puesto). Ganador 2 pts, perdedor 0. Sin empates en un partido.
+18 partidos de grupos + 6 de series (ida y vuelta) = **24 partidos**. Ganador 2 pts, perdedor 0. Sin empates en un partido.
+
+- Clasifican el 1° de A, B y C, más el Mejor 2° entre los tres segundos.
+- Semifinal 1: 1° A vs Mejor 2°. Semifinal 2: 1° B vs 1° C.
+- Gran Final: ganador SF1 vs ganador SF2. No hay tercer puesto.
+- Un empate en el total de una serie se resuelve por sorteo.

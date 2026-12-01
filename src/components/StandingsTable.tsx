@@ -1,15 +1,19 @@
 import { PAIR_BY_ID } from "@/lib/catalog";
 import { pairLine, signedDiff } from "@/lib/format";
-import type { RankedTeam } from "@/lib/types";
+import type { PairId, RankedTeam } from "@/lib/types";
 
 export function StandingsTable({
   ranked,
   qualifyCount,
   stageComplete,
+  highlightIds = [],
+  badgeFor,
 }: {
   ranked: RankedTeam[];
   qualifyCount: number;
   stageComplete: boolean;
+  highlightIds?: PairId[];
+  badgeFor?: (row: RankedTeam) => string | null;
 }) {
   if (ranked.length === 0) {
     return (
@@ -24,9 +28,14 @@ export function StandingsTable({
       {ranked.map((row) => {
         const pair = PAIR_BY_ID[row.id];
         const qualified =
-          stageComplete && row.rank <= qualifyCount && !row.needsLottery;
+          stageComplete &&
+          !row.needsLottery &&
+          (row.rank <= qualifyCount || highlightIds.includes(row.id));
         const showPendingLottery = stageComplete && row.needsLottery;
         const showSettledLottery = stageComplete && row.resolvedByLottery;
+        const badge = stageComplete
+          ? (badgeFor?.(row) ?? (qualified ? "Clasificado" : null))
+          : null;
         return (
           <li
             key={row.id}
@@ -42,9 +51,9 @@ export function StandingsTable({
                 <div className="flex items-start gap-2">
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                     <span className="font-semibold text-ink">{pair.label}</span>
-                    {qualified ? (
+                    {badge && !showPendingLottery ? (
                       <span className="rounded-full bg-gold-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold-600">
-                        Clasificado
+                        {badge}
                       </span>
                     ) : null}
                     {showPendingLottery ? (
@@ -64,7 +73,8 @@ export function StandingsTable({
                 </div>
                 <p className="text-sm text-ink-soft">{pairLine(row.id)}</p>
                 <p className="mt-1 text-xs tabular-nums text-ink-soft">
-                  {row.played} PJ · {row.wins} G · {row.losses} P · PF {row.scored} · PC {row.conceded} · Dif {signedDiff(row.diff)}
+                  {row.played} PJ · {row.wins} G · {row.losses} P · PF {row.scored} · PC {row.conceded} · Dif{" "}
+                  {signedDiff(row.diff)}
                 </p>
               </div>
             </div>

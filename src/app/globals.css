@@ -108,6 +108,20 @@ body::before {
   box-shadow: var(--shadow-lift);
 }
 
+.shadow-ring {
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+  transition-property: box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+@media (hover: hover) {
+  .shadow-ring-hover:hover {
+    box-shadow: var(--shadow-border-hover);
+  }
+}
+
 .gold-rule {
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--gold-500), transparent);

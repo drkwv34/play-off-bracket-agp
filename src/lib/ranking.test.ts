@@ -62,6 +62,23 @@ describe("criterios de desempate", () => {
     expect(ranked.slice(1).every((row) => row.points === 2)).toBe(true);
   });
 
+  it("usa el récord completo cuando las parejas no se enfrentaron entre sí", () => {
+    const E = "p5" as PairId;
+    const F = "p6" as PairId;
+    const ranked = rankTeams(
+      [A, B],
+      [
+        result(A, C, 50, 8),
+        result(A, D, 40, 15),
+        result(B, E, 40, 15),
+        result(B, F, 40, 15),
+      ],
+    );
+    expect(ranked[0]?.id).toBe(A);
+    expect(ranked[0]?.diff).toBeGreaterThan(ranked[1]!.diff);
+    expect(ranked[0]?.scored).toBe(90);
+  });
+
   it("2. usa diferencia de puntos cuando el head-to-head no decide", () => {
     const ranked = rankTeams(
       [A, B, C],

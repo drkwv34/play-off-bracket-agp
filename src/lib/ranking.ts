@@ -41,6 +41,22 @@ export function computeStats(teamIds: PairId[], results: CompletedResult[]): Map
   return map;
 }
 
+export function computeOverallStats(teamIds: PairId[], results: CompletedResult[]): Map<PairId, TeamStats> {
+  const allowed = new Set(teamIds);
+  const map = new Map<PairId, TeamStats>(teamIds.map((id) => [id, emptyStats(id)]));
+
+  for (const result of results) {
+    if (allowed.has(result.homeId)) {
+      map.set(result.homeId, applyResult(map.get(result.homeId)!, result.homeScore, result.awayScore));
+    }
+    if (allowed.has(result.awayId)) {
+      map.set(result.awayId, applyResult(map.get(result.awayId)!, result.awayScore, result.homeScore));
+    }
+  }
+
+  return map;
+}
+
 function groupByScore(ids: PairId[], key: (id: PairId) => number): PairId[][] {
   const buckets = new Map<number, PairId[]>();
   const seenKeys: number[] = [];
@@ -80,7 +96,7 @@ export function rankTeams(
   results: CompletedResult[],
   lotteryOrder: PairId[] = [],
 ): RankedTeam[] {
-  const overall = computeStats(teamIds, results);
+  const overall = computeOverallStats(teamIds, results);
   const lotteryIndex = new Map(lotteryOrder.map((id, index) => [id, index]));
 
   function resolveCluster(ids: PairId[]): OrderResult {
