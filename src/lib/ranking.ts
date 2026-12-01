@@ -59,17 +59,20 @@ function groupByScore(ids: PairId[], key: (id: PairId) => number): PairId[][] {
 type OrderResult = {
   order: PairId[];
   unresolved: PairId[][];
+  lotteryClusters: PairId[][];
 };
 
 function concatClusters(clusters: PairId[][], resolve: (cluster: PairId[]) => OrderResult): OrderResult {
   const order: PairId[] = [];
   const unresolved: PairId[][] = [];
+  const lotteryClusters: PairId[][] = [];
   for (const cluster of clusters) {
     const resolved = resolve(cluster);
     order.push(...resolved.order);
     unresolved.push(...resolved.unresolved);
+    lotteryClusters.push(...resolved.lotteryClusters);
   }
-  return { order, unresolved };
+  return { order, unresolved, lotteryClusters };
 }
 
 export function rankTeams(
@@ -82,7 +85,7 @@ export function rankTeams(
 
   function resolveCluster(ids: PairId[]): OrderResult {
     if (ids.length <= 1) {
-      return { order: ids, unresolved: [] };
+      return { order: ids, unresolved: [], lotteryClusters: [] };
     }
 
     const mini = computeStats(ids, results);
@@ -106,10 +109,11 @@ export function rankTeams(
       return {
         order: [...ids].sort((a, b) => lotteryIndex.get(a)! - lotteryIndex.get(b)!),
         unresolved: [],
+        lotteryClusters: [ids],
       };
     }
 
-    return { order: ids, unresolved: [ids] };
+    return { order: ids, unresolved: [ids], lotteryClusters: [ids] };
   }
 
   const byPoints = groupByScore(teamIds, (id) => overall.get(id)!.points);
@@ -120,13 +124,21 @@ export function rankTeams(
       unresolvedLookup.set(id, cluster);
     }
   }
+  const lotteryLookup = new Map<PairId, PairId[]>();
+  for (const cluster of resolved.lotteryClusters) {
+    for (const id of cluster) {
+      lotteryLookup.set(id, cluster);
+    }
+  }
 
   return resolved.order.map((id, index) => {
-    const cluster = unresolvedLookup.get(id) ?? [];
+    const cluster = lotteryLookup.get(id) ?? [];
+    const pending = (unresolvedLookup.get(id) ?? []).length > 1;
     return {
       ...overall.get(id)!,
       rank: index + 1,
-      needsLottery: cluster.length > 1,
+      needsLottery: pending,
+      resolvedByLottery: cluster.length > 1 && !pending,
       lotteryTiedWith: cluster,
     };
   });

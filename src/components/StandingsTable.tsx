@@ -25,7 +25,8 @@ export function StandingsTable({
         const pair = PAIR_BY_ID[row.id];
         const qualified =
           stageComplete && row.rank <= qualifyCount && !row.needsLottery;
-        const showLottery = stageComplete && row.needsLottery;
+        const showPendingLottery = stageComplete && row.needsLottery;
+        const showSettledLottery = stageComplete && row.resolvedByLottery;
         return (
           <li
             key={row.id}
@@ -38,19 +39,26 @@ export function StandingsTable({
             <div className="flex items-start gap-3">
               <span className="font-display text-xl tabular-nums text-forest-800">{row.rank}°</span>
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-ink">{pair.label}</span>
-                  {qualified ? (
-                    <span className="rounded-full bg-gold-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold-600">
-                      Clasificado
-                    </span>
-                  ) : null}
-                  {showLottery ? (
-                    <span className="rounded-full bg-cream-dark px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
-                      Sorteo
-                    </span>
-                  ) : null}
-                  <span className="ms-auto font-display text-lg tabular-nums text-forest-900">
+                <div className="flex items-start gap-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                    <span className="font-semibold text-ink">{pair.label}</span>
+                    {qualified ? (
+                      <span className="rounded-full bg-gold-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold-600">
+                        Clasificado
+                      </span>
+                    ) : null}
+                    {showPendingLottery ? (
+                      <span className="rounded-full bg-cream-dark px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
+                        Pendiente de sorteo
+                      </span>
+                    ) : null}
+                    {showSettledLottery ? (
+                      <span className="rounded-full bg-[color-mix(in_oklab,var(--forest-800)_12%,white)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-forest-800">
+                        Por sorteo
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="shrink-0 font-display text-lg tabular-nums text-forest-900">
                     {row.points} pts
                   </span>
                 </div>

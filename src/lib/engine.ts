@@ -82,6 +82,7 @@ export type DerivedPool = {
   first: PairId | null;
   second: PairId | null;
   needsLottery: boolean;
+  lotteryResolved: boolean;
   lotteryClusters: PairId[][];
 };
 
@@ -124,7 +125,7 @@ function uniqueClusters(ranked: RankedTeam[]): PairId[][] {
   const seen = new Set<string>();
   const clusters: PairId[][] = [];
   for (const row of ranked) {
-    if (!row.needsLottery) continue;
+    if (row.lotteryTiedWith.length <= 1) continue;
     const key = [...row.lotteryTiedWith].sort().join(",");
     if (seen.has(key)) continue;
     seen.add(key);
@@ -154,14 +155,17 @@ function derivePool(
   const expected = matches.length;
   const first = ready && played === expected ? uniquePlace(ranked, 1) : null;
   const second = ready && played === expected ? uniquePlace(ranked, 2) : null;
-  const lotteryClusters = uniqueClusters(ranked).filter((cluster) =>
-    cluster.some((teamId) => {
-      const row = ranked.find((item) => item.id === teamId);
-      return Boolean(row && row.rank <= 2);
-    }),
-  );
-  const needsLottery =
-    ready && played === expected && (!first || !second) && lotteryClusters.length > 0;
+  const stageComplete = ready && played === expected;
+  const lotteryClusters = stageComplete
+    ? uniqueClusters(ranked).filter((cluster) =>
+        cluster.some((teamId) => {
+          const row = ranked.find((item) => item.id === teamId);
+          return Boolean(row && row.rank <= 2);
+        }),
+      )
+    : [];
+  const needsLottery = stageComplete && (!first || !second) && lotteryClusters.length > 0;
+  const lotteryResolved = stageComplete && lotteryClusters.length > 0 && !needsLottery;
 
   return {
     id,
@@ -175,6 +179,7 @@ function derivePool(
     first,
     second,
     needsLottery,
+    lotteryResolved,
     lotteryClusters,
   };
 }

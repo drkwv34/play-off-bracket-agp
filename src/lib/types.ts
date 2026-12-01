@@ -64,6 +64,7 @@ export type TeamStats = {
 export type RankedTeam = TeamStats & {
   rank: number;
   needsLottery: boolean;
+  resolvedByLottery: boolean;
   lotteryTiedWith: PairId[];
 };
 
