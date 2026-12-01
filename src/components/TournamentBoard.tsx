@@ -182,26 +182,28 @@ export function TournamentBoard() {
           </div>
         </div>
         <div className="gold-rule" />
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <StageRail active={stage} />
-          <button
-            type="button"
-            onClick={() => setRulesOpen(true)}
-            className="ms-auto inline-flex h-9 items-center gap-2 rounded-full bg-white/8 px-3.5 pe-3 text-sm font-medium text-gold-400"
-          >
-            <ScrollIcon size={16} strokeWidth={1.5} />
-            Reglamento
-          </button>
-          {app.editing ? (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={app.lock}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-gold-500 px-3.5 pe-3 text-sm font-semibold text-forest-950"
+              onClick={() => setRulesOpen(true)}
+              className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-white/8 px-3.5 pe-3 text-sm font-medium text-gold-400"
             >
-              <UnlockIcon size={16} strokeWidth={2} />
-              Bloquear edición
+              <ScrollIcon size={16} strokeWidth={1.5} />
+              Reglamento
             </button>
-          ) : null}
+            {app.editing ? (
+              <button
+                type="button"
+                onClick={app.lock}
+                className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-gold-500 px-3.5 pe-3 text-sm font-semibold text-forest-950"
+              >
+                <UnlockIcon size={16} strokeWidth={2} />
+                Bloquear edición
+              </button>
+            ) : null}
+          </div>
         </div>
       </header>
 

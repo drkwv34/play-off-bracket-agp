@@ -150,10 +150,31 @@ input {
 }
 
 dialog {
+  overflow: hidden;
   overscroll-behavior: contain;
+  max-height: 85vh;
 }
 
 dialog::backdrop {
   background: oklch(0.2 0.03 155 / 0.48);
   backdrop-filter: blur(6px);
+}
+
+.dialog-scroll {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted) 72%, var(--ink)) transparent;
+}
+
+.dialog-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.dialog-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--muted) 72%, var(--ink));
+  border-radius: 999px;
+}
+
+.dialog-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
