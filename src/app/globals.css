@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+:root {
+  --forest-950: #0f2419;
+  --forest-900: #18422d;
+  --forest-800: #22543d;
+  --forest-700: #2d6a4f;
+  --gold-400: #d4b86a;
+  --gold-500: #c5a34e;
+  --gold-600: #a8883a;
+  --cream: #f6f4ef;
+  --cream-dark: #ece7dc;
+  --linen: #e6e2d8;
+  --ink: #16231c;
+  --ink-soft: #3d4f45;
+  --muted: #6b7a72;
+  --white: #fffcf7;
+  --danger: #9b2c2c;
+  --group-a: #2f6b4f;
+  --group-b: #2b5c8a;
+  --group-c: #c56a2d;
+  --silver: #8d97a0;
+  --bronze: #b08a62;
+  --shadow-border:
+    0px 0px 0px 1px oklch(0 0 0 / 0.06),
+    0px 1px 2px -1px oklch(0 0 0 / 0.06),
+    0px 2px 4px 0px oklch(0 0 0 / 0.04);
+  --shadow-border-hover:
+    0px 0px 0px 1px oklch(0 0 0 / 0.08),
+    0px 1px 2px -1px oklch(0 0 0 / 0.08),
+    0px 2px 4px 0px oklch(0 0 0 / 0.06);
+  --shadow-lift:
+    0px 0px 0px 1px oklch(0 0 0 / 0.06),
+    0px 8px 24px -12px oklch(0.25 0.04 155 / 0.28);
+}
+
+@theme inline {
+  --color-forest-950: var(--forest-950);
+  --color-forest-900: var(--forest-900);
+  --color-forest-800: var(--forest-800);
+  --color-forest-700: var(--forest-700);
+  --color-gold-400: var(--gold-400);
+  --color-gold-500: var(--gold-500);
+  --color-gold-600: var(--gold-600);
+  --color-cream: var(--cream);
+  --color-cream-dark: var(--cream-dark);
+  --color-linen: var(--linen);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-page: var(--cream);
+  --font-sans: var(--font-jakarta);
+  --font-display: var(--font-fraunces);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.35;
+  background-image:
+    radial-gradient(circle at 12% -8%, color-mix(in oklab, var(--gold-500) 18%, transparent), transparent 36%),
+    radial-gradient(circle at 92% 0%, color-mix(in oklab, var(--forest-800) 12%, transparent), transparent 32%),
+    linear-gradient(180deg, #f8f5ee 0%, var(--cream) 28%, #f3efe6 100%);
+}
+
+.surface {
+  background: var(--white);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+}
+
+@media (hover: hover) {
+  .surface-hover:hover {
+    box-shadow: var(--shadow-border-hover);
+  }
+}
+
+.surface-lift {
+  background: var(--white);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-lift);
+}
+
+.gold-rule {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold-500), transparent);
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  appearance: textfield;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold-500);
+  outline-offset: 2px;
+}
+
+button,
+a,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+dialog {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: oklch(0.2 0.03 155 / 0.48);
+  backdrop-filter: blur(6px);
+}

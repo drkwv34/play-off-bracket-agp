@@ -1,0 +1,68 @@
+import { PAIR_BY_ID } from "@/lib/catalog";
+import { pairLine, signedDiff } from "@/lib/format";
+import type { RankedTeam } from "@/lib/types";
+
+export function StandingsTable({
+  ranked,
+  qualifyCount,
+  stageComplete,
+}: {
+  ranked: RankedTeam[];
+  qualifyCount: number;
+  stageComplete: boolean;
+}) {
+  if (ranked.length === 0) {
+    return (
+      <p className="rounded-[12px] bg-cream px-3 py-4 text-sm text-muted">
+        La tabla se calcula al registrar los partidos de este grupo.
+      </p>
+    );
+  }
+
+  return (
+    <ol className="space-y-2">
+      {ranked.map((row) => {
+        const pair = PAIR_BY_ID[row.id];
+        const qualified =
+          stageComplete && row.rank <= qualifyCount && !row.needsLottery;
+        const showLottery = stageComplete && row.needsLottery;
+        return (
+          <li
+            key={row.id}
+            className={`rounded-[12px] px-3 py-2.5 ${
+              qualified
+                ? "bg-[color-mix(in_oklab,var(--gold-500)_14%,white)]"
+                : "bg-cream/70"
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <span className="font-display text-xl tabular-nums text-forest-800">{row.rank}°</span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-ink">{pair.label}</span>
+                  {qualified ? (
+                    <span className="rounded-full bg-gold-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold-600">
+                      Clasificado
+                    </span>
+                  ) : null}
+                  {showLottery ? (
+                    <span className="rounded-full bg-cream-dark px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
+                      Sorteo
+                    </span>
+                  ) : null}
+                  <span className="ms-auto font-display text-lg tabular-nums text-forest-900">
+                    {row.points} pts
+                  </span>
+                </div>
+                <p className="text-sm text-ink-soft">{pairLine(row.id)}</p>
+                <p className="mt-1 text-xs tabular-nums text-ink-soft">
+                  {row.played} PJ · {row.wins} G · {row.losses} P · PF {row.scored} · PC {row.conceded} · Dif {signedDiff(row.diff)}
+                </p>
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

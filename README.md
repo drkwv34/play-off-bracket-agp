@@ -1,0 +1,32 @@
+# Campeonato de Cuarenta · Agroprotege
+
+Tablero interactivo y play-off bracket del Campeonato de Cuarenta de Agroprotege: 12 parejas, fase de grupos, semifinales, gran final y tercer puesto opcional.
+
+## Uso
+
+```bash
+npm install
+npm run dev
+```
+
+- `npm run lint` — ESLint
+- `npx tsc --noEmit` — TypeScript
+- `npm test` — Vitest (puntos, desempates, clasificación, marcadores y clave)
+- `npm run build` — build de producción
+
+## Edición de marcadores
+
+El tablero es de solo lectura por defecto. En el pie hay un candado discreto. La clave de organización está en `src/lib/auth.ts`:
+
+`AGP-CUARENTA-2026`
+
+Con el modo edición se cargan marcadores en línea, se limpia un partido, se resuelve un sorteo, y se puede exportar / importar JSON o reiniciar resultados.
+
+## Persistencia
+
+- Siempre guarda en `localStorage` (sirve para QA local y proyectar en un solo dispositivo).
+- Si existe `BLOB_READ_WRITE_TOKEN` (Vercel Blob) o `KV_REST_API_URL` + `KV_REST_API_TOKEN` (Upstash / Vercel KV), también sincroniza por `GET`/`PUT` `/api/tournament`.
+
+## Dinámica
+
+18 partidos de grupos + 6 semifinales + 1 gran final = **25 partidos** (+ 1 opcional por el 3.° puesto). Ganador 2 pts, perdedor 0. Sin empates en un partido.
