@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { GROUP_META } from "@/lib/catalog";
+import { GROUP_META, qualifierDestination } from "@/lib/catalog";
 import { useTournament } from "@/hooks/useTournament";
 import type { GroupId, RankedTeam } from "@/lib/types";
 import {
@@ -13,7 +13,6 @@ import {
   UnlockIcon,
   UploadIcon,
 } from "./icons";
-import { BestSecondCard } from "./BestSecondCard";
 import { Dialog } from "./Dialog";
 import { GroupStageTabs, type GroupStageView } from "./GroupStageTabs";
 import { HorizontalScroller } from "./HorizontalScroller";
@@ -22,17 +21,17 @@ import { Podium } from "./Podium";
 import { PoolCard } from "./PoolCard";
 
 const NAV = [
-  { href: "#playoffs", label: "Playoffs" },
+  { href: "#playoffs", label: "Fase final" },
   { href: "#grupos", label: "Fase de grupos" },
   { href: "#podio", label: "Podio" },
 ];
 
-function groupBadge(groupId: GroupId, bestSecondId: RankedTeam["id"] | null) {
+function groupBadge(groupId: GroupId) {
   return (row: RankedTeam) => {
     if (row.needsLottery) return null;
-    if (row.rank === 1) return `1° ${groupId}`;
-    if (row.rank === 2 && bestSecondId === row.id) return "Mejor 2°";
-    if (row.rank === 2) return "2°";
+    if (row.rank === 1 || row.rank === 2) {
+      return `→ ${qualifierDestination(groupId, row.rank)}`;
+    }
     return null;
   };
 }
@@ -48,7 +47,6 @@ export function TournamentBoard() {
   const fileRef = useRef<HTMLInputElement>(null);
   const { view } = app;
   const progress = Math.round((view.requiredPlayed / view.requiredTotal) * 100);
-  const bestSecondId = view.bestSecond.id;
 
   return (
     <div className="relative z-10">
@@ -84,7 +82,10 @@ export function TournamentBoard() {
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <p className="mt-1 text-xs text-white/55">18 grupos + 6 ida y vuelta</p>
+            <p className="mt-1 text-xs text-white/55">
+              18 grupos + 6 semifinales + 1 gran final
+              {view.thirdPlaceEnabled ? (view.optionalPlayed ? " · 3.° puesto jugado" : " · 3.° puesto activo") : ""}
+            </p>
           </div>
         </div>
         <div className="gold-rule" />
@@ -172,18 +173,19 @@ export function TournamentBoard() {
           editing={app.editing}
           onScore={app.saveScore}
           onLottery={app.saveLottery}
+          onThirdPlaceEnabled={app.saveThirdPlaceEnabled}
         />
 
         <p className="rounded-[16px] bg-forest-950 px-4 py-3 text-center text-sm text-gold-400">
-          Clasifican el 1° de cada grupo y el Mejor 2° de los tres segundos. La Semifinal 1 espera a 1° A y al
-          Mejor 2°; la Semifinal 2 espera a 1° B y 1° C.
+          Clasifican 6 parejas: 1.° y 2.° de A, B y C. Semifinal 1 espera a 1.° A, 2.° B y 1.° B; Semifinal 2 espera a
+          1.° C, 2.° A y 2.° C.
         </p>
 
         <section id="grupos" className="scroll-mt-6">
           <SectionTitle
             step="01"
             title="Fase de grupos"
-            text="Tres grupos de 4 parejas. Todos contra todos: 6 partidas por grupo, 18 en total. El 1° de cada grupo clasifica. Entre los tres 2° sale el Mejor 2°."
+            text="Tres grupos de 4 parejas. Todos contra todos: 6 partidas por grupo, 18 en total. Clasifican el 1.° y 2.° de cada grupo."
           />
           <GroupStageTabs value={groupView} onChange={setGroupView} />
           <p className="mt-3 text-xs text-muted sm:hidden">Desliza en horizontal para ver los tres grupos a la vez.</p>
@@ -200,9 +202,8 @@ export function TournamentBoard() {
                   title={GROUP_META[id].title}
                   subtitle="4 parejas · todos contra todos"
                   pool={view.groups[id]}
-                  qualifyCount={1}
-                  highlightIds={bestSecondId && view.groups[id].second === bestSecondId ? [bestSecondId] : []}
-                  badgeFor={groupBadge(id, bestSecondId)}
+                  qualifyCount={2}
+                  badgeFor={groupBadge(id)}
                   view={groupView}
                   editing={app.editing}
                   lotteryOrder={app.state.lottery[id] ?? []}
@@ -212,24 +213,20 @@ export function TournamentBoard() {
               ))}
             </div>
           </HorizontalScroller>
-          <div className="mt-6">
-            <BestSecondCard
-              bestSecond={view.bestSecond}
-              editing={app.editing}
-              lotteryOrder={app.state.lottery.BEST2 ?? []}
-              onLottery={(order) => app.saveLottery("BEST2", order)}
-            />
-          </div>
         </section>
 
         <section id="podio" className="scroll-mt-6">
           <SectionTitle
             step="02"
             title="Podio con premios"
-            text="Campeón y subcampeón se definen en la Gran Final. Ambos tienen premio. No hay partida por el tercer puesto."
+            text={
+              view.thirdPlaceEnabled
+                ? "El 1.° y 2.° lugar tienen premio. El tercer puesto, si se juega, es honorífico."
+                : "Campeón y subcampeón se definen en la Gran Final. Ambos tienen premio."
+            }
           />
           <div className="mt-6">
-            <Podium podium={view.podium} />
+            <Podium podium={view.podium} showThird={view.thirdPlaceEnabled} />
           </div>
         </section>
       </main>
@@ -258,8 +255,8 @@ export function TournamentBoard() {
       <Dialog open={rulesOpen} title="Reglamento y puntuación" onClose={() => setRulesOpen(false)} wide>
         <div className="space-y-4 text-sm leading-6 text-ink-soft">
           <p>
-            El campeonato reúne 12 parejas en 3 grupos de 4. Se juega todos contra todos (3 rondas, 6 partidas
-            por grupo, 18 en total). Clasifican el 1° de cada grupo y el Mejor 2° entre los tres segundos.
+            El campeonato reúne 12 parejas en 3 grupos de 4. Se juega todos contra todos (3 rondas, 6 partidas por
+            grupo, 18 en total). Clasifican las 2 mejores de cada grupo.
           </p>
           <ul className="list-disc space-y-1 ps-5">
             <li>
@@ -267,13 +264,15 @@ export function TournamentBoard() {
             </li>
             <li>En Cuarenta no hay empate: los marcadores de una partida completada no pueden ser iguales.</li>
             <li>
-              Desempate, en este orden: 1) enfrentamiento directo (mini-tabla si hay 3 o más); 2) diferencia de
-              puntos (anotados − recibidos); 3) mayor cantidad de puntos anotados; 4) sorteo.
+              Desempate, en este orden: 1) enfrentamiento directo (mini-tabla si hay 3 o más); 2) diferencia de puntos
+              (anotados − recibidos); 3) mayor cantidad de puntos anotados; 4) sorteo.
             </li>
-            <li>Semifinal 1: 1° A vs Mejor 2°. Semifinal 2: 1° B vs 1° C. Cada serie se juega a ida y vuelta.</li>
-            <li>Gran Final: ganador SF1 vs ganador SF2, también a ida y vuelta. No hay tercer puesto.</li>
+            <li>Semifinal 1: 1.° A, 2.° B, 1.° B. Semifinal 2: 1.° C, 2.° A, 2.° C. Cada una es un triangular de 3 partidas.</li>
             <li>
-              Resumen: 18 + 6 = <strong>24 partidas</strong>.
+              Gran Final: 1.° SF1 vs 1.° SF2, a una partida. El 3.° puesto (2.° SF1 vs 2.° SF2) es opcional.
+            </li>
+            <li>
+              Resumen: 18 + 6 + 1 = <strong>25 partidas</strong> (+ 1 opcional).
             </li>
           </ul>
         </div>
@@ -322,8 +321,8 @@ export function TournamentBoard() {
 
       <Dialog open={resetOpen} title="Reiniciar resultados" onClose={() => setResetOpen(false)}>
         <p className="text-sm text-ink-soft">
-          Se borrarán todos los marcadores y sorteos. Las parejas y el cuadro se mantienen. Esta acción no se
-          puede deshacer.
+          Se borrarán todos los marcadores y sorteos. Las parejas y el cuadro se mantienen. Esta acción no se puede
+          deshacer.
         </p>
         <div className="mt-4 flex gap-2">
           <button

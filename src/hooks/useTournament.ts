@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EDIT_SESSION_KEY, isValidEditPassword } from "@/lib/auth";
-import { deriveTournament, emptyState, parseImportedState, withLottery, withUpdatedScore } from "@/lib/engine";
+import {
+  deriveTournament,
+  emptyState,
+  parseImportedState,
+  withLottery,
+  withThirdPlaceEnabled,
+  withUpdatedScore,
+} from "@/lib/engine";
 import { downloadState, fetchRemoteState, readLocalState, writeLocalState, pushRemoteState } from "@/lib/storage";
 import type { MatchScore, PairId, PoolId, TournamentState } from "@/lib/types";
 
@@ -58,6 +65,13 @@ export function useTournament() {
     [persist, state],
   );
 
+  const saveThirdPlaceEnabled = useCallback(
+    (enabled: boolean) => {
+      persist(withThirdPlaceEnabled(state, enabled));
+    },
+    [persist, state],
+  );
+
   const unlock = useCallback((password: string) => {
     if (!isValidEditPassword(password)) return false;
     sessionStorage.setItem(EDIT_SESSION_KEY, "1");
@@ -97,6 +111,7 @@ export function useTournament() {
     remoteOk,
     saveScore,
     saveLottery,
+    saveThirdPlaceEnabled,
     unlock,
     lock,
     reset,

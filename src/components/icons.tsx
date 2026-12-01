@@ -53,6 +53,15 @@ export function TrophyIcon(props: IconProps) {
   );
 }
 
+export function CrownIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 8 7 13l5-8 5 8 4-5v11H3V8Z" />
+      <path d="M3 19h18" />
+    </Icon>
+  );
+}
+
 export function MedalIcon(props: IconProps) {
   return (
     <Icon {...props}>

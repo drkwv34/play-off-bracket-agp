@@ -1,10 +1,13 @@
 import {
-  FINAL_MATCHES,
+  FINAL_MATCH,
   GROUP_MATCHES,
   GROUP_PAIRS,
-  SERIES_MATCHES,
+  SEMI_MATCHES,
+  SEMI_SLOT_ORDER,
+  THIRD_MATCH,
   isObsoleteMatchId,
-  matchesForSeries,
+  isPoolId,
+  matchesForPool,
 } from "./catalog";
 import { rankTeams, uniquePlace } from "./ranking";
 import type {
@@ -15,7 +18,7 @@ import type {
   PairId,
   PoolId,
   RankedTeam,
-  SeriesId,
+  SemiId,
   SlotId,
   TournamentState,
 } from "./types";
@@ -27,6 +30,7 @@ export function emptyState(): TournamentState {
     version: 1,
     scores: {},
     lottery: {},
+    thirdPlaceEnabled: false,
     updatedAt: new Date(0).toISOString(),
   };
 }
@@ -85,50 +89,23 @@ export type DerivedPool = {
   lotteryClusters: PairId[][];
 };
 
-export type DerivedSeries = {
-  id: SeriesId;
-  title: string;
-  homeSlot: SlotId;
-  awaySlot: SlotId;
-  homeId: PairId | null;
-  awayId: PairId | null;
-  ida: ResolvedMatch;
-  vuelta: ResolvedMatch;
-  homeIda: number | null;
-  homeVuelta: number | null;
-  awayIda: number | null;
-  awayVuelta: number | null;
-  homeTotal: number | null;
-  awayTotal: number | null;
-  winnerId: PairId | null;
-  played: number;
-  complete: boolean;
-  needsLottery: boolean;
-  lotteryResolved: boolean;
-  lotteryCluster: PairId[];
-};
-
-export type BestSecond = {
-  ranked: RankedTeam[];
-  id: PairId | null;
-  needsLottery: boolean;
-  lotteryResolved: boolean;
-  lotteryClusters: PairId[][];
-};
-
 export type Podium = {
   first: PairId | null;
   second: PairId | null;
+  third: PairId | null;
 };
 
 export type DerivedTournament = {
   state: TournamentState;
   groups: Record<GroupId, DerivedPool>;
-  bestSecond: BestSecond;
-  series: Record<SeriesId, DerivedSeries>;
+  semifinals: Record<SemiId, DerivedPool>;
   slots: Partial<Record<SlotId, PairId>>;
+  final: ResolvedMatch;
+  third: ResolvedMatch;
   podium: Podium;
+  thirdPlaceEnabled: boolean;
   requiredPlayed: number;
+  optionalPlayed: number;
   requiredTotal: number;
 };
 
@@ -211,120 +188,31 @@ function derivePool(
   };
 }
 
-export function pointsForPair(match: ResolvedMatch, pairId: PairId): number | null {
-  if (!match.complete || match.score.home === null || match.score.away === null) return null;
-  if (match.homeId === pairId) return match.score.home;
-  if (match.awayId === pairId) return match.score.away;
-  return null;
-}
-
-function deriveSeries(
-  id: SeriesId,
-  title: string,
-  homeSlot: SlotId,
-  awaySlot: SlotId,
-  state: TournamentState,
-  slots: Partial<Record<SlotId, PairId>>,
-): DerivedSeries {
-  const [idaDef, vueltaDef] = matchesForSeries(id);
-  const ida = resolveMatch(idaDef!, state.scores, slots);
-  const vuelta = resolveMatch(vueltaDef!, state.scores, slots);
-  const homeId = slots[homeSlot] ?? null;
-  const awayId = slots[awaySlot] ?? null;
-  const homeIda = homeId ? pointsForPair(ida, homeId) : null;
-  const homeVuelta = homeId ? pointsForPair(vuelta, homeId) : null;
-  const awayIda = awayId ? pointsForPair(ida, awayId) : null;
-  const awayVuelta = awayId ? pointsForPair(vuelta, awayId) : null;
-  const homeTotal =
-    homeIda !== null && homeVuelta !== null ? homeIda + homeVuelta : null;
-  const awayTotal =
-    awayIda !== null && awayVuelta !== null ? awayIda + awayVuelta : null;
-
-  const cluster = homeId && awayId ? [homeId, awayId] : [];
-  const lotteryOrder = (state.lottery[id] ?? []).filter((pairId) => cluster.includes(pairId));
-  let winnerId: PairId | null = null;
-  let needsLottery = false;
-  let lotteryResolved = false;
-
-  if (homeId && awayId && homeTotal !== null && awayTotal !== null) {
-    if (homeTotal > awayTotal) {
-      winnerId = homeId;
-    } else if (awayTotal > homeTotal) {
-      winnerId = awayId;
-    } else if (lotteryOrder.length === 2) {
-      winnerId = lotteryOrder[0]!;
-      lotteryResolved = true;
-    } else {
-      needsLottery = true;
-    }
-  }
-
-  return {
-    id,
-    title,
-    homeSlot,
-    awaySlot,
-    homeId,
-    awayId,
-    ida,
-    vuelta,
-    homeIda,
-    homeVuelta,
-    awayIda,
-    awayVuelta,
-    homeTotal,
-    awayTotal,
-    winnerId,
-    played: [ida, vuelta].filter((match) => match.complete).length,
-    complete: Boolean(winnerId),
-    needsLottery,
-    lotteryResolved,
-    lotteryCluster: needsLottery || lotteryResolved ? cluster : [],
-  };
-}
-
-function deriveBestSecond(
-  groups: Record<GroupId, DerivedPool>,
-  state: TournamentState,
-): BestSecond {
-  const seconds = [groups.A.second, groups.B.second, groups.C.second];
-  const ready = seconds.every((id): id is PairId => Boolean(id));
-  if (!ready) {
-    return {
-      ranked: [],
-      id: null,
-      needsLottery: false,
-      lotteryResolved: false,
-      lotteryClusters: [],
-    };
-  }
-
-  const results = completedResults(GROUP_MATCHES, state.scores, (ref) =>
-    isPairId(ref) ? ref : null,
-  );
-  const ranked = rankTeams(seconds, results, state.lottery.BEST2 ?? []);
-  const id = uniquePlace(ranked, 1);
-  const lotteryClusters = uniqueClusters(ranked).filter((cluster) =>
-    cluster.some((teamId) => {
-      const row = ranked.find((item) => item.id === teamId);
-      return Boolean(row && row.rank === 1);
-    }),
-  );
-  const needsLottery = !id && lotteryClusters.length > 0;
-  return {
-    ranked,
-    id,
-    needsLottery,
-    lotteryResolved: Boolean(id) && lotteryClusters.length > 0,
-    lotteryClusters,
-  };
-}
-
 export function deriveTournament(state: TournamentState): DerivedTournament {
-  const groupA = derivePool("A", GROUP_PAIRS.A, GROUP_PAIRS.A, GROUP_MATCHES.filter((m) => m.poolId === "A"), state, {});
-  const groupB = derivePool("B", GROUP_PAIRS.B, GROUP_PAIRS.B, GROUP_MATCHES.filter((m) => m.poolId === "B"), state, {});
-  const groupC = derivePool("C", GROUP_PAIRS.C, GROUP_PAIRS.C, GROUP_MATCHES.filter((m) => m.poolId === "C"), state, {});
-  const groups = { A: groupA, B: groupB, C: groupC };
+  const groupA = derivePool(
+    "A",
+    GROUP_PAIRS.A,
+    GROUP_PAIRS.A,
+    GROUP_MATCHES.filter((match) => match.poolId === "A"),
+    state,
+    {},
+  );
+  const groupB = derivePool(
+    "B",
+    GROUP_PAIRS.B,
+    GROUP_PAIRS.B,
+    GROUP_MATCHES.filter((match) => match.poolId === "B"),
+    state,
+    {},
+  );
+  const groupC = derivePool(
+    "C",
+    GROUP_PAIRS.C,
+    GROUP_PAIRS.C,
+    GROUP_MATCHES.filter((match) => match.poolId === "C"),
+    state,
+    {},
+  );
 
   const slots: Partial<Record<SlotId, PairId>> = {};
   if (groupA.first) slots["1A"] = groupA.first;
@@ -334,35 +222,56 @@ export function deriveTournament(state: TournamentState): DerivedTournament {
   if (groupC.first) slots["1C"] = groupC.first;
   if (groupC.second) slots["2C"] = groupC.second;
 
-  const bestSecond = deriveBestSecond(groups, state);
-  if (bestSecond.id) slots.BEST2 = bestSecond.id;
+  const sf1Teams = SEMI_SLOT_ORDER.SF1.map((slot) => slots[slot] ?? null);
+  const sf2Teams = SEMI_SLOT_ORDER.SF2.map((slot) => slots[slot] ?? null);
 
-  const sf1 = deriveSeries("SF1", "Semifinal 1", "1A", "BEST2", state, slots);
-  const sf2 = deriveSeries("SF2", "Semifinal 2", "1B", "1C", state, slots);
-  if (sf1.winnerId) slots.WSF1 = sf1.winnerId;
-  if (sf2.winnerId) slots.WSF2 = sf2.winnerId;
+  const sf1 = derivePool("SF1", sf1Teams, SEMI_SLOT_ORDER.SF1, matchesForPool("SF1"), state, slots);
+  const sf2 = derivePool("SF2", sf2Teams, SEMI_SLOT_ORDER.SF2, matchesForPool("SF2"), state, slots);
 
-  const final = deriveSeries("FINAL", "Gran Final", "WSF1", "WSF2", state, slots);
+  if (sf1.first) slots["1SF1"] = sf1.first;
+  if (sf1.second) slots["2SF1"] = sf1.second;
+  if (sf2.first) slots["1SF2"] = sf2.first;
+  if (sf2.second) slots["2SF2"] = sf2.second;
+
+  const final = resolveMatch(FINAL_MATCH, state.scores, slots);
+  const third = resolveMatch(THIRD_MATCH, state.scores, slots);
+  const thirdPlaceEnabled = state.thirdPlaceEnabled === true;
 
   const podium: Podium = {
     first: final.winnerId,
     second:
-      final.winnerId && final.homeId && final.awayId
+      final.complete && final.homeId && final.awayId && final.winnerId
         ? final.winnerId === final.homeId
           ? final.awayId
           : final.homeId
         : null,
+    third: thirdPlaceEnabled ? third.winnerId : null,
   };
+
+  const requiredPlayed = playedCount([...GROUP_MATCHES, ...SEMI_MATCHES, FINAL_MATCH], state.scores);
 
   return {
     state,
-    groups,
-    bestSecond,
-    series: { SF1: sf1, SF2: sf2, FINAL: final },
+    groups: { A: groupA, B: groupB, C: groupC },
+    semifinals: { SF1: sf1, SF2: sf2 },
     slots,
+    final,
+    third,
     podium,
-    requiredPlayed: playedCount([...GROUP_MATCHES, ...SERIES_MATCHES], state.scores),
+    thirdPlaceEnabled,
+    requiredPlayed,
+    optionalPlayed: thirdPlaceEnabled && third.complete ? 1 : 0,
     requiredTotal: REQUIRED_MATCHES,
+  };
+}
+
+function snapshot(state: TournamentState): TournamentState {
+  return {
+    version: 1,
+    scores: { ...state.scores },
+    lottery: { ...state.lottery },
+    thirdPlaceEnabled: state.thirdPlaceEnabled === true,
+    updatedAt: new Date().toISOString(),
   };
 }
 
@@ -371,35 +280,28 @@ export function withUpdatedScore(
   matchId: string,
   score: MatchScore,
 ): TournamentState {
-  const scores = { ...state.scores };
+  const next = snapshot(state);
   if (score.home === null && score.away === null) {
-    delete scores[matchId];
+    delete next.scores[matchId];
   } else {
-    scores[matchId] = score;
+    next.scores[matchId] = score;
   }
-
-  const next: TournamentState = {
-    version: 1,
-    scores,
-    lottery: { ...state.lottery },
-    updatedAt: new Date().toISOString(),
-  };
-
   return sanitizeDownstream(state, next);
 }
 
-export function withLottery(
-  state: TournamentState,
-  poolId: PoolId,
-  order: PairId[],
-): TournamentState {
-  const next: TournamentState = {
-    version: 1,
-    scores: { ...state.scores },
-    lottery: { ...state.lottery, [poolId]: order },
-    updatedAt: new Date().toISOString(),
-  };
+export function withLottery(state: TournamentState, poolId: PoolId, order: PairId[]): TournamentState {
+  const next = snapshot(state);
+  next.lottery = { ...state.lottery, [poolId]: order };
   return sanitizeDownstream(state, next);
+}
+
+export function withThirdPlaceEnabled(state: TournamentState, enabled: boolean): TournamentState {
+  const next = snapshot(state);
+  next.thirdPlaceEnabled = enabled;
+  if (!enabled) {
+    delete next.scores[THIRD_MATCH.id];
+  }
+  return next;
 }
 
 function clearMatchIds(state: TournamentState, ids: string[]): TournamentState {
@@ -415,82 +317,82 @@ export function sanitizeDownstream(previous: TournamentState, next: TournamentSt
   let view = deriveTournament(next);
   let sanitized = next;
 
-  const prevQualifiers = JSON.stringify({
+  const prevGroups = JSON.stringify({
     A: [prevView.groups.A.first, prevView.groups.A.second],
     B: [prevView.groups.B.first, prevView.groups.B.second],
     C: [prevView.groups.C.first, prevView.groups.C.second],
-    BEST2: prevView.bestSecond.id,
   });
-  const nextQualifiers = JSON.stringify({
+  const nextGroups = JSON.stringify({
     A: [view.groups.A.first, view.groups.A.second],
     B: [view.groups.B.first, view.groups.B.second],
     C: [view.groups.C.first, view.groups.C.second],
-    BEST2: view.bestSecond.id,
   });
 
-  if (prevQualifiers !== nextQualifiers) {
-    sanitized = clearMatchIds(sanitized, SERIES_MATCHES.map((match) => match.id));
+  if (prevGroups !== nextGroups) {
+    sanitized = clearMatchIds(sanitized, [...SEMI_MATCHES, FINAL_MATCH, THIRD_MATCH].map((match) => match.id));
     sanitized = {
       ...sanitized,
       lottery: {
         A: sanitized.lottery.A,
         B: sanitized.lottery.B,
         C: sanitized.lottery.C,
-        BEST2: sanitized.lottery.BEST2,
       },
     };
     view = deriveTournament(sanitized);
   }
 
-  const prevWinners = JSON.stringify({
-    SF1: prevView.series.SF1.winnerId,
-    SF2: prevView.series.SF2.winnerId,
+  const prevSemis = JSON.stringify({
+    SF1: [prevView.semifinals.SF1.first, prevView.semifinals.SF1.second],
+    SF2: [prevView.semifinals.SF2.first, prevView.semifinals.SF2.second],
   });
-  const nextWinners = JSON.stringify({
-    SF1: view.series.SF1.winnerId,
-    SF2: view.series.SF2.winnerId,
+  const nextSemis = JSON.stringify({
+    SF1: [view.semifinals.SF1.first, view.semifinals.SF1.second],
+    SF2: [view.semifinals.SF2.first, view.semifinals.SF2.second],
   });
 
-  if (prevWinners !== nextWinners) {
-    sanitized = clearMatchIds(sanitized, FINAL_MATCHES.map((match) => match.id));
-    const lottery = { ...sanitized.lottery };
-    delete lottery.FINAL;
-    sanitized = { ...sanitized, lottery };
+  if (prevSemis !== nextSemis) {
+    sanitized = clearMatchIds(sanitized, [FINAL_MATCH.id, THIRD_MATCH.id]);
   }
 
   return sanitized;
 }
 
 export function parseImportedState(value: unknown): TournamentState | null {
-  if (!value || typeof value !== "object") return null;
-  const record = value as Partial<TournamentState>;
-  if (record.version !== 1) return null;
-  if (!record.scores || typeof record.scores !== "object") return null;
-  const scores: Record<string, MatchScore> = {};
-  for (const [id, score] of Object.entries(record.scores)) {
-    if (isObsoleteMatchId(id)) continue;
-    if (!score || typeof score !== "object") continue;
-    const home = (score as MatchScore).home;
-    const away = (score as MatchScore).away;
-    if (
-      (home === null || (typeof home === "number" && Number.isInteger(home))) &&
-      (away === null || (typeof away === "number" && Number.isInteger(away)))
-    ) {
-      scores[id] = { home, away };
-    }
-  }
-  const lottery: TournamentState["lottery"] = {};
-  if (record.lottery && typeof record.lottery === "object") {
-    for (const [pool, order] of Object.entries(record.lottery)) {
-      if (Array.isArray(order) && order.every((id) => typeof id === "string" && isPairId(id))) {
-        lottery[pool as PoolId] = order as PairId[];
+  try {
+    if (!value || typeof value !== "object") return null;
+    const record = value as Partial<TournamentState> & { scores?: unknown; lottery?: unknown };
+    if (record.version !== 1) return null;
+    if (!record.scores || typeof record.scores !== "object") return null;
+    const scores: Record<string, MatchScore> = {};
+    for (const [id, score] of Object.entries(record.scores as Record<string, unknown>)) {
+      if (isObsoleteMatchId(id)) continue;
+      if (!score || typeof score !== "object") continue;
+      const home = (score as MatchScore).home;
+      const away = (score as MatchScore).away;
+      if (
+        (home === null || (typeof home === "number" && Number.isInteger(home))) &&
+        (away === null || (typeof away === "number" && Number.isInteger(away)))
+      ) {
+        scores[id] = { home, away };
       }
     }
+    const lottery: TournamentState["lottery"] = {};
+    if (record.lottery && typeof record.lottery === "object") {
+      for (const [pool, order] of Object.entries(record.lottery as Record<string, unknown>)) {
+        if (!isPoolId(pool)) continue;
+        if (Array.isArray(order) && order.every((id) => typeof id === "string" && isPairId(id))) {
+          lottery[pool] = order as PairId[];
+        }
+      }
+    }
+    return {
+      version: 1,
+      scores,
+      lottery,
+      thirdPlaceEnabled: record.thirdPlaceEnabled === true,
+      updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : new Date().toISOString(),
+    };
+  } catch {
+    return null;
   }
-  return {
-    version: 1,
-    scores,
-    lottery,
-    updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : new Date().toISOString(),
-  };
 }
