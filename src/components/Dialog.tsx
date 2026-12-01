@@ -25,10 +25,10 @@ export function Dialog({ open, title, onClose, children, wide }: DialogProps) {
       ref={ref}
       onClose={onClose}
       className={`m-auto w-[calc(100%-1.5rem)] rounded-[20px] bg-transparent p-0 text-ink shadow-none ${
-        wide ? "max-w-2xl" : "max-w-md"
+        wide ? "max-w-3xl" : "max-w-md"
       }`}
     >
-      <div className="surface-lift max-h-[min(86vh,720px)] overflow-y-auto overscroll-contain rounded-[20px] p-2">
+      <div className="surface-lift max-h-[min(90vh,840px)] overflow-y-auto overscroll-contain rounded-[20px] p-2">
         <div className="rounded-[12px] bg-white px-5 py-4">
           <div className="mb-4 flex items-start justify-between gap-3">
             <h2 className="font-display text-xl text-forest-950">{title}</h2>
