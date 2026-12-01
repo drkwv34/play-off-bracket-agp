@@ -1,182 +1,421 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { PAIR_BY_ID, SLOT_LABEL } from "@/lib/catalog";
-import type { DerivedSeries, DerivedTournament } from "@/lib/engine";
-import { pairLine, scoreOrDash } from "@/lib/format";
-import type { MatchScore, PairId, PoolId, SeriesId } from "@/lib/types";
+import { PAIR_BY_ID, SEMI_META, SLOT_LABEL } from "@/lib/catalog";
+import type { DerivedPool, DerivedTournament, ResolvedMatch } from "@/lib/engine";
+import { pairLine, signedDiff, slotOrPairLabel } from "@/lib/format";
+import type { MatchScore, PairId, PoolId, SemiId } from "@/lib/types";
 import { Dialog } from "./Dialog";
-import { HorizontalScroller } from "./HorizontalScroller";
 import { LotteryPanel } from "./LotteryPanel";
 import { MatchCard } from "./MatchCard";
-import { TrophyIcon } from "./icons";
+import { CrownIcon, TrophyIcon } from "./icons";
 
-function TeamBar({
-  seed,
-  pairId,
-  ida,
-  vuelta,
-  total,
-  winner,
-  mirror,
+type EditorTarget = SemiId | "FINAL" | "THIRD";
+
+function Connector({ side }: { side: "left" | "right" }) {
+  const start = side === "left" ? 2 : 54;
+  const end = side === "left" ? 54 : 2;
+  return (
+    <div className="relative hidden min-h-[12rem] lg:block" aria-hidden="true">
+      <svg viewBox="0 0 56 240" className="absolute inset-0 h-full w-full text-gold-600" preserveAspectRatio="none">
+        <path
+          d={`M ${start} 96 C 28 96, 28 96, ${end} 96`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <circle cx={end} cy="96" r="3.5" fill="currentColor" />
+      </svg>
+    </div>
+  );
+}
+
+function CompactStandings({
+  pool,
+  thirdPlaceEnabled,
 }: {
-  seed: string;
-  pairId: PairId | null;
-  ida: number | null;
-  vuelta: number | null;
-  total: number | null;
-  winner: boolean;
-  mirror?: boolean;
+  pool: DerivedPool;
+  thirdPlaceEnabled: boolean;
 }) {
-  const pair = pairId ? PAIR_BY_ID[pairId] : null;
-  const seedBox = (
-    <span
-      className={`flex h-[3.75rem] w-14 shrink-0 items-center justify-center px-1 text-center text-[10px] font-semibold uppercase leading-tight tracking-[0.08em] ${
-        winner ? "bg-gold-500 text-forest-950" : "bg-forest-950 text-gold-400"
-      }`}
-    >
-      {seed}
-    </span>
-  );
-  const scores = (
-    <div className="flex h-[3.75rem] w-[4.75rem] shrink-0 flex-col items-end justify-center px-2.5 tabular-nums">
-      <span className="font-display text-xl leading-none text-forest-950">{scoreOrDash(total)}</span>
-      <span className="mt-1 text-[10px] text-muted">
-        {scoreOrDash(ida)} · {scoreOrDash(vuelta)}
-      </span>
-    </div>
-  );
+  if (pool.ranked.length === 0) {
+    return (
+      <p className="rounded-[12px] bg-cream px-3 py-3 text-sm text-muted">
+        La mini tabla aparece al definir las tres parejas y cargar partidas.
+      </p>
+    );
+  }
 
   return (
-    <div
-      className={`shadow-ring flex overflow-clip rounded-[12px] ${
-        winner ? "bg-[color-mix(in_oklab,var(--gold-500)_16%,white)]" : "bg-white"
-      }`}
-    >
-      {mirror ? scores : seedBox}
-      <div className={`flex min-w-0 flex-1 flex-col justify-center px-3 ${mirror ? "text-right" : ""}`}>
-        {pair ? (
-          <>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-600">{pair.label}</p>
-            <p className="truncate text-sm font-semibold leading-snug text-ink">{pairLine(pair.id)}</p>
-          </>
-        ) : (
-          <p className="text-sm text-muted">Por definirse</p>
-        )}
-      </div>
-      {mirror ? seedBox : scores}
+    <div className="overflow-clip rounded-[12px] bg-cream/80">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <th className="px-2.5 py-2 text-left">Pos</th>
+            <th className="px-2 py-2 text-left">Pareja</th>
+            <th className="px-2 py-2 text-right">PJ</th>
+            <th className="px-2 py-2 text-right">Dif</th>
+            <th className="px-2.5 py-2 text-right">Pts</th>
+          </tr>
+        </thead>
+        <tbody>
+          {pool.ranked.map((row) => {
+            const pair = PAIR_BY_ID[row.id];
+            const isFirst = pool.first === row.id;
+            const isSecond = Boolean(pool.second === row.id && thirdPlaceEnabled);
+            const highlight = isFirst || isSecond;
+            return (
+              <tr
+                key={row.id}
+                className={highlight ? "bg-[color-mix(in_oklab,var(--gold-500)_16%,white)]" : ""}
+              >
+                <td className="px-2.5 py-2 font-display text-base tabular-nums text-forest-800">{row.rank}°</td>
+                <td className="min-w-0 px-2 py-2">
+                  <p className="truncate font-semibold text-ink">{pair.label}</p>
+                  {isFirst ? (
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-gold-600">1.° · Final</p>
+                  ) : null}
+                  {isSecond ? (
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-gold-600">2.° · 3.° puesto</p>
+                  ) : null}
+                </td>
+                <td className="px-2 py-2 text-right tabular-nums text-ink-soft">{row.played}</td>
+                <td className="px-2 py-2 text-right tabular-nums text-ink-soft">{signedDiff(row.diff)}</td>
+                <td className="px-2.5 py-2 text-right font-display text-base tabular-nums text-forest-900">
+                  {row.points}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function Elbow({ side }: { side: "left" | "right" }) {
-  const start = side === "left" ? 4 : 68;
-  const mid = 36;
-  const end = side === "left" ? 68 : 4;
-  return (
-    <svg
-      viewBox="0 0 72 280"
-      className="h-full w-full text-gold-600"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <path
-        d={`M ${start} 52 H ${mid} V 140 H ${end}`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="miter"
-      />
-      <path
-        d={`M ${start} 228 H ${mid} V 140`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="miter"
-      />
-    </svg>
-  );
-}
-
-function SeriesShell({
-  editing,
-  label,
+function MatchPeek({
+  match,
+  interactive,
   onOpen,
-  children,
-  dark,
 }: {
-  editing: boolean;
-  label: string;
+  match: ResolvedMatch;
+  interactive: boolean;
   onOpen: () => void;
-  children: ReactNode;
-  dark?: boolean;
 }) {
-  const shared =
-    "shadow-ring flex min-h-0 flex-1 flex-col justify-between rounded-[20px] p-2 text-left";
-  const tone = dark
-    ? "bg-forest-950 text-[#f6f4ef]"
-    : "bg-[color-mix(in_oklab,var(--cream)_70%,white)]";
+  const ready = Boolean(match.homeId && match.awayId);
+  const status = match.complete ? "Jugado" : ready ? "Por jugar" : "En espera";
+  const className =
+    "shadow-ring w-full rounded-[14px] bg-white p-2 text-left transition-[box-shadow] duration-150 ease-out";
 
-  if (!editing) {
-    return <div className={`${shared} ${tone}`}>{children}</div>;
+  const body = (
+    <div className="rounded-[8px] px-2.5 py-2">
+      <div className="mb-1.5 flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-muted">
+        <span>Ronda {match.round}</span>
+        <span className={match.complete ? "text-forest-800" : "text-gold-600"}>{status}</span>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <p className={`min-w-0 truncate text-sm ${match.winnerId === match.homeId ? "font-semibold text-forest-900" : "text-ink"}`}>
+          {slotOrPairLabel(match.homeRef, match.homeId)}
+        </p>
+        <span className="font-display text-lg tabular-nums text-forest-950">
+          {match.score.home === null ? "—" : match.score.home}
+        </span>
+      </div>
+      <div className="my-1 h-px bg-linen" />
+      <div className="flex items-center justify-between gap-3">
+        <p className={`min-w-0 truncate text-sm ${match.winnerId === match.awayId ? "font-semibold text-forest-900" : "text-ink"}`}>
+          {slotOrPairLabel(match.awayRef, match.awayId)}
+        </p>
+        <span className="font-display text-lg tabular-nums text-forest-950">
+          {match.score.away === null ? "—" : match.score.away}
+        </span>
+      </div>
+    </div>
+  );
+
+  if (!interactive) {
+    return <div className={className}>{body}</div>;
   }
 
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={`${shared} ${tone} shadow-ring-hover cursor-pointer`}
-      aria-label={`Editar ${label}`}
+      className={`${className} shadow-ring-hover cursor-pointer`}
+      aria-label={`Editar ${slotOrPairLabel(match.homeRef, match.homeId)} vs ${slotOrPairLabel(match.awayRef, match.awayId)}`}
     >
-      {children}
+      {body}
     </button>
   );
 }
 
-function SeriesBlock({
-  series,
-  mirror,
+function SlotChips({ pool }: { pool: DerivedPool }) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {pool.placeholders.map((slot, index) => {
+        const pairId = pool.teamIds[index];
+        const pair = pairId ? PAIR_BY_ID[pairId] : null;
+        return (
+          <span
+            key={slot}
+            className="inline-flex max-w-full items-center rounded-full bg-forest-950 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-gold-400"
+          >
+            {SLOT_LABEL[slot] ?? slot}
+            {pair ? <span className="ms-1 font-medium normal-case tracking-normal text-white/80">· {pair.label}</span> : null}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function SemiCard({
+  pool,
+  title,
+  thirdPlaceEnabled,
+  editing,
+  lotteryOrder,
+  onOpen,
+  onLottery,
+}: {
+  pool: DerivedPool;
+  title: string;
+  thirdPlaceEnabled: boolean;
+  editing: boolean;
+  lotteryOrder: PairId[];
+  onOpen: () => void;
+  onLottery: (poolId: PoolId, order: PairId[]) => void;
+}) {
+  return (
+    <article className="surface-lift min-w-0 rounded-[24px] p-2">
+      <div className="rounded-[16px] bg-white px-4 py-4">
+        <header className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-600">Triangular</p>
+            <h3 className="font-display text-2xl text-forest-950">{title}</h3>
+            <SlotChips pool={pool} />
+          </div>
+          <p className="shrink-0 rounded-full bg-cream px-3 py-1 text-xs font-semibold tabular-nums text-forest-800">
+            {pool.played}/{pool.expected} partidas
+          </p>
+        </header>
+        <div className="gold-rule my-3" />
+        <CompactStandings pool={pool} thirdPlaceEnabled={thirdPlaceEnabled} />
+        {editing && pool.lotteryClusters.length > 0
+          ? pool.lotteryClusters.map((cluster) => (
+              <div key={cluster.join("-")} className="mt-3">
+                <LotteryPanel
+                  cluster={cluster}
+                  order={lotteryOrder}
+                  settled={pool.lotteryResolved}
+                  onChange={(order) => onLottery(pool.id, order)}
+                />
+              </div>
+            ))
+          : null}
+        {!editing && pool.needsLottery ? (
+          <p className="mt-3 text-sm text-gold-600">Pendiente de sorteo.</p>
+        ) : null}
+        <div className="mt-3 grid gap-2">
+          {pool.matches.map((match) => (
+            <MatchPeek
+              key={`${match.id}-${String(match.score.home)}-${String(match.score.away)}`}
+              match={match}
+              interactive={editing}
+              onOpen={onOpen}
+            />
+          ))}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ChampionBanner({ pairId }: { pairId: PairId | null }) {
+  if (!pairId) return null;
+  const pair = PAIR_BY_ID[pairId];
+  return (
+    <div className="mt-3 rounded-[14px] bg-[color-mix(in_oklab,var(--gold-500)_22%,transparent)] px-3 py-3 text-center">
+      <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-400">
+        <CrownIcon size={14} strokeWidth={2} />
+        Campeones del Torneo
+      </p>
+      <p className="mt-1 font-display text-xl leading-tight text-[#f6f4ef]">{pairLine(pair.id)}</p>
+      <p className="text-xs text-white/70">
+        {pair.players[0]} · {pair.players[1]}
+      </p>
+    </div>
+  );
+}
+
+function FinalCard({
+  match,
+  championId,
   editing,
   onOpen,
 }: {
-  series: DerivedSeries;
-  mirror?: boolean;
+  match: ResolvedMatch;
+  championId: PairId | null;
   editing: boolean;
   onOpen: () => void;
 }) {
   return (
-    <div className="flex h-full min-h-[280px] flex-col">
-      <p
-        className={`mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-600 ${
-          mirror ? "text-right" : ""
-        }`}
-      >
-        {series.title}
-      </p>
-      <SeriesShell editing={editing} label={series.title} onOpen={onOpen}>
-        <TeamBar
-          seed={SLOT_LABEL[series.homeSlot]}
-          pairId={series.homeId}
-          ida={series.homeIda}
-          vuelta={series.homeVuelta}
-          total={series.homeTotal}
-          winner={Boolean(series.winnerId && series.winnerId === series.homeId)}
-          mirror={mirror}
-        />
-        <p className="py-2 text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-          Ida · Vuelta
-        </p>
-        <TeamBar
-          seed={SLOT_LABEL[series.awaySlot]}
-          pairId={series.awayId}
-          ida={series.awayIda}
-          vuelta={series.awayVuelta}
-          total={series.awayTotal}
-          winner={Boolean(series.winnerId && series.winnerId === series.awayId)}
-          mirror={mirror}
-        />
-      </SeriesShell>
+    <article className="surface-lift rounded-[24px] p-2">
+      <div className="rounded-[16px] bg-forest-950 px-4 py-5 text-[#f6f4ef]">
+        <div className="flex items-center justify-center gap-2 text-gold-400">
+          <TrophyIcon size={22} strokeWidth={2} />
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em]">Gran Final</p>
+        </div>
+        <h3 className="mt-2 text-center font-display text-3xl">1 partida decisiva</h3>
+        <p className="mt-1 text-center text-sm text-white/65">1.° Semifinal 1 vs 1.° Semifinal 2</p>
+        <div className="mt-4">
+          <MatchPeek match={match} interactive={editing} onOpen={onOpen} />
+        </div>
+        <ChampionBanner pairId={championId} />
+      </div>
+    </article>
+  );
+}
+
+function ThirdPlaceBlock({
+  enabled,
+  editing,
+  match,
+  onToggle,
+  onOpen,
+}: {
+  enabled: boolean;
+  editing: boolean;
+  match: ResolvedMatch;
+  onToggle: (enabled: boolean) => void;
+  onOpen: () => void;
+}) {
+  return (
+    <div className="shadow-ring mt-4 rounded-[20px] bg-white p-2">
+      <div className="rounded-[12px] px-4 py-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Opcional</p>
+            <h4 className="font-display text-xl text-forest-950">3.° Puesto</h4>
+            <p className="mt-0.5 text-xs text-ink-soft">2.° Semifinal 1 vs 2.° Semifinal 2</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={enabled}
+            disabled={!editing}
+            onClick={() => onToggle(!enabled)}
+            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-150 ease-out ${
+              enabled ? "bg-forest-800" : "bg-linen"
+            } ${editing ? "cursor-pointer" : "cursor-default opacity-80"}`}
+            aria-label="Activar partida por el tercer puesto"
+          >
+            <span
+              className={`absolute top-0.5 size-6 rounded-full bg-white shadow-sm transition-[left] duration-150 ease-out ${
+                enabled ? "left-[1.35rem]" : "left-0.5"
+              }`}
+            />
+          </button>
+        </div>
+        {enabled ? (
+          <div className="mt-3">
+            <MatchPeek match={match} interactive={editing} onOpen={onOpen} />
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-muted">Desactivado. El administrador puede habilitar esta partida.</p>
+        )}
+      </div>
     </div>
+  );
+}
+
+function EditorDialog({
+  target,
+  view,
+  editing,
+  onClose,
+  onScore,
+  onLottery,
+}: {
+  target: EditorTarget | null;
+  view: DerivedTournament;
+  editing: boolean;
+  onClose: () => void;
+  onScore: (matchId: string, score: MatchScore) => void;
+  onLottery: (poolId: PoolId, order: PairId[]) => void;
+}) {
+  let title = "Partida";
+  let body: ReactNode = null;
+
+  if (target === "SF1" || target === "SF2") {
+    const pool = view.semifinals[target];
+    const meta = SEMI_META[target];
+    title = `${meta.title} — Triangular`;
+    body = (
+      <div className="space-y-4">
+        <p className="text-sm leading-6 text-ink-soft">
+          Todos contra todos: 3 partidas. Gana 2 puntos el ganador. El 1.° clasifica a la Gran Final
+          {view.thirdPlaceEnabled ? " y el 2.° al 3.° puesto." : "."}
+        </p>
+        <CompactStandings pool={pool} thirdPlaceEnabled={view.thirdPlaceEnabled} />
+        {editing && pool.lotteryClusters.length > 0
+          ? pool.lotteryClusters.map((cluster) => (
+              <LotteryPanel
+                key={cluster.join("-")}
+                cluster={cluster}
+                order={view.state.lottery[pool.id] ?? []}
+                settled={pool.lotteryResolved}
+                onChange={(order) => onLottery(pool.id, order)}
+              />
+            ))
+          : null}
+        <div className="grid gap-3">
+          {pool.matches.map((match) => (
+            <MatchCard
+              key={`${match.id}-${String(match.score.home)}-${String(match.score.away)}`}
+              match={match}
+              editing={editing}
+              onSave={(score) => onScore(match.id, score)}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  } else if (target === "FINAL") {
+    title = "Gran Final";
+    body = (
+      <div className="space-y-4">
+        <p className="text-sm leading-6 text-ink-soft">
+          Una sola partida decisiva. El ganador es Campeón del Torneo; el perdedor, subcampeón. Ambos tienen premio.
+        </p>
+        <MatchCard
+          key={`${view.final.id}-${String(view.final.score.home)}-${String(view.final.score.away)}`}
+          match={view.final}
+          editing={editing}
+          onSave={(score) => onScore(view.final.id, score)}
+        />
+      </div>
+    );
+  } else if (target === "THIRD") {
+    title = "3.° Puesto (opcional)";
+    body = (
+      <div className="space-y-4">
+        <p className="text-sm leading-6 text-ink-soft">
+          Partida honorífica entre los 2.° de cada semifinal. Sin premio.
+        </p>
+        <MatchCard
+          key={`${view.third.id}-${String(view.third.score.home)}-${String(view.third.score.away)}`}
+          match={view.third}
+          editing={editing}
+          onSave={(score) => onScore(view.third.id, score)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <Dialog open={Boolean(target)} title={title} onClose={onClose} wide>
+      {body}
+    </Dialog>
   );
 }
 
@@ -185,150 +424,72 @@ export function PlayoffBracket({
   editing,
   onScore,
   onLottery,
+  onThirdPlaceEnabled,
 }: {
   view: DerivedTournament;
   editing: boolean;
   onScore: (matchId: string, score: MatchScore) => void;
   onLottery: (poolId: PoolId, order: PairId[]) => void;
+  onThirdPlaceEnabled: (enabled: boolean) => void;
 }) {
-  const [open, setOpen] = useState<SeriesId | null>(null);
-  const series = open ? view.series[open] : null;
-  const champion = view.podium.first ? PAIR_BY_ID[view.podium.first] : null;
-  const runnerUp = view.podium.second ? PAIR_BY_ID[view.podium.second] : null;
+  const [open, setOpen] = useState<EditorTarget | null>(null);
 
   return (
     <section id="playoffs" className="scroll-mt-6">
-      <HorizontalScroller>
-        <div className="min-w-[1024px] px-1 py-2">
-          <div className="mb-6 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-600">Playoffs</p>
-            <h2 className="font-display text-3xl text-forest-950 sm:text-4xl">Cuadro de eliminación</h2>
-            <p className="mt-1 text-sm text-ink-soft">
-              Semifinal 1: 1° A vs Mejor 2° · Semifinal 2: 1° B vs 1° C · series a ida y vuelta
-            </p>
-          </div>
+      <div className="mb-6 text-center">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-600">Fase final</p>
+        <h2 className="font-display text-3xl text-forest-950 sm:text-4xl">Llave convergente</h2>
+        <p className="mx-auto mt-1 max-w-2xl text-sm text-ink-soft">
+          Semifinal 1: 1.° A · 2.° B · 1.° B · Semifinal 2: 1.° C · 2.° A · 2.° C · Gran Final a una partida
+        </p>
+      </div>
 
-          <div
-            className="grid items-stretch gap-0"
-            style={{
-              gridTemplateColumns: "minmax(260px,1fr) 72px minmax(280px,340px) 72px minmax(260px,1fr)",
-              minHeight: 320,
-            }}
-          >
-            <SeriesBlock series={view.series.SF1} editing={editing} onOpen={() => setOpen("SF1")} />
-            <div className="px-1 py-10">
-              <Elbow side="left" />
-            </div>
-            <div className="flex min-h-[280px] flex-col">
-              <p className="mb-3 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-600">
-                Gran Final
-              </p>
-              <SeriesShell editing={editing} label="Gran Final" onOpen={() => setOpen("FINAL")} dark>
-                <TeamBar
-                  seed="SF1"
-                  pairId={view.series.FINAL.homeId}
-                  ida={view.series.FINAL.homeIda}
-                  vuelta={view.series.FINAL.homeVuelta}
-                  total={view.series.FINAL.homeTotal}
-                  winner={Boolean(
-                    view.series.FINAL.winnerId && view.series.FINAL.winnerId === view.series.FINAL.homeId,
-                  )}
-                />
-                <p className="py-2 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-400">
-                  vs
-                </p>
-                <TeamBar
-                  seed="SF2"
-                  pairId={view.series.FINAL.awayId}
-                  ida={view.series.FINAL.awayIda}
-                  vuelta={view.series.FINAL.awayVuelta}
-                  total={view.series.FINAL.awayTotal}
-                  winner={Boolean(
-                    view.series.FINAL.winnerId && view.series.FINAL.winnerId === view.series.FINAL.awayId,
-                  )}
-                />
-              </SeriesShell>
-            </div>
-            <div className="px-1 py-10">
-              <Elbow side="right" />
-            </div>
-            <SeriesBlock series={view.series.SF2} mirror editing={editing} onOpen={() => setOpen("SF2")} />
-          </div>
-
-          {champion ? (
-            <div className="shadow-ring mx-auto mt-6 max-w-xl rounded-[20px] bg-[color-mix(in_oklab,var(--gold-500)_16%,white)] p-2 text-center">
-              <div className="rounded-[12px] bg-white/70 px-5 py-4">
-                <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-forest-900">
-                  <TrophyIcon size={14} strokeWidth={2.5} />
-                  Campeón · Con premio
-                </p>
-                <p className="mt-1 font-display text-2xl text-forest-950">{pairLine(champion.id)}</p>
-                <p className="text-sm text-ink-soft">
-                  {champion.players[0]} · {champion.players[1]}
-                </p>
-                {runnerUp ? (
-                  <p className="mt-2 text-sm text-ink-soft">
-                    Subcampeón · Con premio · {pairLine(runnerUp.id)}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          ) : (
-            <p className="mt-5 text-center text-sm text-muted">
-              El campeón se define en la Gran Final, a ida y vuelta.
-            </p>
-          )}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1.05fr)_56px_minmax(260px,340px)_56px_minmax(0,1.05fr)] lg:items-start lg:gap-0">
+        <SemiCard
+          pool={view.semifinals.SF1}
+          title={SEMI_META.SF1.title}
+          thirdPlaceEnabled={view.thirdPlaceEnabled}
+          editing={editing}
+          lotteryOrder={view.state.lottery.SF1 ?? []}
+          onOpen={() => setOpen("SF1")}
+          onLottery={onLottery}
+        />
+        <Connector side="left" />
+        <div>
+          <FinalCard
+            match={view.final}
+            championId={view.podium.first}
+            editing={editing}
+            onOpen={() => setOpen("FINAL")}
+          />
+          <ThirdPlaceBlock
+            enabled={view.thirdPlaceEnabled}
+            editing={editing}
+            match={view.third}
+            onToggle={onThirdPlaceEnabled}
+            onOpen={() => setOpen("THIRD")}
+          />
         </div>
-      </HorizontalScroller>
+        <Connector side="right" />
+        <SemiCard
+          pool={view.semifinals.SF2}
+          title={SEMI_META.SF2.title}
+          thirdPlaceEnabled={view.thirdPlaceEnabled}
+          editing={editing}
+          lotteryOrder={view.state.lottery.SF2 ?? []}
+          onOpen={() => setOpen("SF2")}
+          onLottery={onLottery}
+        />
+      </div>
 
-      <Dialog open={Boolean(series)} title={series?.title ?? "Serie"} onClose={() => setOpen(null)} wide>
-        {series ? (
-          <div className="space-y-4">
-            <p className="text-sm leading-6 text-ink-soft">
-              Ida y vuelta. Gana la pareja con más puntos en el total de la serie. Un empate en el total se
-              resuelve por sorteo.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-                  Partida de ida
-                </p>
-                <MatchCard
-                  key={`${series.ida.id}-${String(series.ida.score.home)}-${String(series.ida.score.away)}`}
-                  match={series.ida}
-                  editing={editing}
-                  onSave={(score) => onScore(series.ida.id, score)}
-                />
-              </div>
-              <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-                  Partida de vuelta
-                </p>
-                <MatchCard
-                  key={`${series.vuelta.id}-${String(series.vuelta.score.home)}-${String(series.vuelta.score.away)}`}
-                  match={series.vuelta}
-                  editing={editing}
-                  onSave={(score) => onScore(series.vuelta.id, score)}
-                />
-              </div>
-            </div>
-            <p className="text-sm tabular-nums text-forest-900">
-              Total de la serie: {scoreOrDash(series.homeTotal)} — {scoreOrDash(series.awayTotal)}
-            </p>
-            {editing && series.lotteryCluster.length > 0 ? (
-              <LotteryPanel
-                cluster={series.lotteryCluster}
-                order={view.state.lottery[series.id] ?? []}
-                settled={series.lotteryResolved}
-                onChange={(order) => onLottery(series.id, order)}
-              />
-            ) : null}
-            {!editing && series.needsLottery ? (
-              <p className="text-sm text-gold-600">Pendiente de sorteo.</p>
-            ) : null}
-          </div>
-        ) : null}
-      </Dialog>
+      <EditorDialog
+        target={open}
+        view={view}
+        editing={editing}
+        onClose={() => setOpen(null)}
+        onScore={onScore}
+        onLottery={onLottery}
+      />
     </section>
   );
 }

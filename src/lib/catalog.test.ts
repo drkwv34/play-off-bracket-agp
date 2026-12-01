@@ -1,40 +1,45 @@
 import { describe, expect, it } from "vitest";
 import {
   ALL_MATCHES,
-  FINAL_MATCHES,
+  FINAL_MATCH,
   GROUP_MATCHES,
   GROUP_PAIRS,
+  GROUP_QUALIFIER_DESTINATION,
   REQUIRED_MATCH_DEFS,
-  SERIES_MATCHES,
-  SERIES_META,
-  SF1_MATCHES,
-  SF2_MATCHES,
+  SEMI_MATCHES,
+  SEMI_SLOT_ORDER,
+  THIRD_MATCH,
+  matchesForPool,
 } from "./catalog";
 
-describe("estructura del campeonato", () => {
+describe("estructura oficial del campeonato", () => {
   it("tiene 12 parejas en la distribución real A / B / C", () => {
     expect(GROUP_PAIRS.A).toEqual(["p7", "p2", "p11", "p5"]);
     expect(GROUP_PAIRS.B).toEqual(["p1", "p9", "p4", "p12"]);
     expect(GROUP_PAIRS.C).toEqual(["p8", "p3", "p10", "p6"]);
   });
 
-  it("suma 18 grupos + 4 semifinales + 2 de gran final = 24 partidas, sin tercer puesto", () => {
+  it("suma 18 + 6 + 1 = 25 partidas obligatorias y una opcional", () => {
     expect(GROUP_MATCHES).toHaveLength(18);
-    expect(SF1_MATCHES).toHaveLength(2);
-    expect(SF2_MATCHES).toHaveLength(2);
-    expect(FINAL_MATCHES).toHaveLength(2);
-    expect(SERIES_MATCHES).toHaveLength(6);
-    expect(REQUIRED_MATCH_DEFS).toHaveLength(24);
-    expect(ALL_MATCHES).toHaveLength(24);
-    expect(ALL_MATCHES.some((match) => match.id.startsWith("third-"))).toBe(false);
+    expect(SEMI_MATCHES).toHaveLength(6);
+    expect(matchesForPool("SF1")).toHaveLength(3);
+    expect(matchesForPool("SF2")).toHaveLength(3);
+    expect(REQUIRED_MATCH_DEFS).toHaveLength(25);
+    expect(ALL_MATCHES).toHaveLength(26);
+    expect(FINAL_MATCH.homeRef).toBe("1SF1");
+    expect(FINAL_MATCH.awayRef).toBe("1SF2");
+    expect(THIRD_MATCH.homeRef).toBe("2SF1");
+    expect(THIRD_MATCH.awayRef).toBe("2SF2");
   });
 
-  it("arma las llaves 1° A vs Mejor 2° y 1° B vs 1° C", () => {
-    expect(SERIES_META.SF1.homeSlot).toBe("1A");
-    expect(SERIES_META.SF1.awaySlot).toBe("BEST2");
-    expect(SERIES_META.SF2.homeSlot).toBe("1B");
-    expect(SERIES_META.SF2.awaySlot).toBe("1C");
-    expect(SERIES_META.FINAL.homeSlot).toBe("WSF1");
-    expect(SERIES_META.FINAL.awaySlot).toBe("WSF2");
+  it("respeta el cruce triangular de semifinales", () => {
+    expect(SEMI_SLOT_ORDER.SF1).toEqual(["1A", "2B", "1B"]);
+    expect(SEMI_SLOT_ORDER.SF2).toEqual(["1C", "2A", "2C"]);
+    expect(GROUP_QUALIFIER_DESTINATION["1A"]).toBe("SF 1");
+    expect(GROUP_QUALIFIER_DESTINATION["1B"]).toBe("SF 1");
+    expect(GROUP_QUALIFIER_DESTINATION["2B"]).toBe("SF 1");
+    expect(GROUP_QUALIFIER_DESTINATION["1C"]).toBe("SF 2");
+    expect(GROUP_QUALIFIER_DESTINATION["2A"]).toBe("SF 2");
+    expect(GROUP_QUALIFIER_DESTINATION["2C"]).toBe("SF 2");
   });
 });

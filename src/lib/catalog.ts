@@ -1,4 +1,5 @@
-import type { GroupId, MatchDef, Pair, PairId, PoolId, SeriesId, SlotId } from "./types";
+import type { GroupId, GroupSlot, MatchDef, Pair, PairId, PoolId, SemiId } from "./types";
+import { VALID_POOL_IDS } from "./types";
 
 export const PAIRS: Pair[] = [
   {
@@ -85,36 +86,42 @@ export const GROUP_PAIRS: Record<GroupId, PairId[]> = {
   C: ["p8", "p3", "p10", "p6"],
 };
 
-export const GROUP_META: Record<GroupId, { title: string; seed: string }> = {
-  A: { title: "Grupo A", seed: "1° A" },
-  B: { title: "Grupo B", seed: "1° B" },
-  C: { title: "Grupo C", seed: "1° C" },
+export const GROUP_META: Record<GroupId, { title: string }> = {
+  A: { title: "Grupo A" },
+  B: { title: "Grupo B" },
+  C: { title: "Grupo C" },
 };
 
-export const SLOT_LABEL: Record<SlotId, string> = {
-  "1A": "1° A",
-  "2A": "2° A",
-  "1B": "1° B",
-  "2B": "2° B",
-  "1C": "1° C",
-  "2C": "2° C",
-  BEST2: "Mejor 2°",
-  WSF1: "Ganador Semifinal 1",
-  WSF2: "Ganador Semifinal 2",
+export const SEMI_META: Record<SemiId, { title: string; slots: string[] }> = {
+  SF1: { title: "Semifinal 1", slots: ["1.° A", "2.° B", "1.° B"] },
+  SF2: { title: "Semifinal 2", slots: ["1.° C", "2.° A", "2.° C"] },
 };
 
-export type SeriesMeta = {
-  id: SeriesId;
-  title: string;
-  homeSlot: SlotId;
-  awaySlot: SlotId;
-  stage: "semifinal" | "final";
+export const SEMI_SLOT_ORDER: Record<SemiId, GroupSlot[]> = {
+  SF1: ["1A", "2B", "1B"],
+  SF2: ["1C", "2A", "2C"],
 };
 
-export const SERIES_META: Record<SeriesId, SeriesMeta> = {
-  SF1: { id: "SF1", title: "Semifinal 1", homeSlot: "1A", awaySlot: "BEST2", stage: "semifinal" },
-  SF2: { id: "SF2", title: "Semifinal 2", homeSlot: "1B", awaySlot: "1C", stage: "semifinal" },
-  FINAL: { id: "FINAL", title: "Gran Final", homeSlot: "WSF1", awaySlot: "WSF2", stage: "final" },
+export const GROUP_QUALIFIER_DESTINATION: Record<GroupSlot, "SF 1" | "SF 2"> = {
+  "1A": "SF 1",
+  "1B": "SF 1",
+  "2B": "SF 1",
+  "1C": "SF 2",
+  "2A": "SF 2",
+  "2C": "SF 2",
+};
+
+export const SLOT_LABEL: Record<string, string> = {
+  "1A": "1.° A",
+  "2A": "2.° A",
+  "1B": "1.° B",
+  "2B": "2.° B",
+  "1C": "1.° C",
+  "2C": "2.° C",
+  "1SF1": "1.° Semifinal 1",
+  "2SF1": "2.° Semifinal 1",
+  "1SF2": "1.° Semifinal 2",
+  "2SF2": "2.° Semifinal 2",
 };
 
 function fourTeamRoundRobin(poolId: PoolId, ids: PairId[]): MatchDef[] {
@@ -137,29 +144,21 @@ function fourTeamRoundRobin(poolId: PoolId, ids: PairId[]): MatchDef[] {
   }));
 }
 
-function seriesLegs(meta: SeriesMeta): MatchDef[] {
-  return [
-    {
-      id: `${meta.id.toLowerCase()}-ida`,
-      stage: meta.stage,
-      seriesId: meta.id,
-      poolId: meta.id,
-      leg: "ida",
-      round: 1,
-      homeRef: meta.homeSlot,
-      awayRef: meta.awaySlot,
-    },
-    {
-      id: `${meta.id.toLowerCase()}-vuelta`,
-      stage: meta.stage,
-      seriesId: meta.id,
-      poolId: meta.id,
-      leg: "vuelta",
-      round: 2,
-      homeRef: meta.awaySlot,
-      awayRef: meta.homeSlot,
-    },
+function threeTeamRoundRobin(poolId: SemiId, refs: GroupSlot[]): MatchDef[] {
+  const [a, b, c] = refs;
+  const rows = [
+    { round: 1, home: a, away: b },
+    { round: 2, home: a, away: c },
+    { round: 3, home: b, away: c },
   ];
+  return rows.map((row) => ({
+    id: `${poolId.toLowerCase()}-r${row.round}-${row.home}-${row.away}`,
+    stage: "semifinal" as const,
+    poolId,
+    round: row.round,
+    homeRef: row.home,
+    awayRef: row.away,
+  }));
 }
 
 export const GROUP_MATCHES: MatchDef[] = [
@@ -168,24 +167,56 @@ export const GROUP_MATCHES: MatchDef[] = [
   ...fourTeamRoundRobin("C", GROUP_PAIRS.C),
 ];
 
-export const SF1_MATCHES = seriesLegs(SERIES_META.SF1);
-export const SF2_MATCHES = seriesLegs(SERIES_META.SF2);
-export const FINAL_MATCHES = seriesLegs(SERIES_META.FINAL);
-export const SERIES_MATCHES: MatchDef[] = [...SF1_MATCHES, ...SF2_MATCHES, ...FINAL_MATCHES];
+export const SEMI_MATCHES: MatchDef[] = [
+  ...threeTeamRoundRobin("SF1", SEMI_SLOT_ORDER.SF1),
+  ...threeTeamRoundRobin("SF2", SEMI_SLOT_ORDER.SF2),
+];
 
-export const ALL_MATCHES: MatchDef[] = [...GROUP_MATCHES, ...SERIES_MATCHES];
-export const REQUIRED_MATCH_DEFS = ALL_MATCHES;
+export const FINAL_MATCH: MatchDef = {
+  id: "final-1SF1-1SF2",
+  stage: "final",
+  round: 1,
+  homeRef: "1SF1",
+  awayRef: "1SF2",
+};
 
-export const OBSOLETE_MATCH_PREFIXES = ["third-", "sf1-r", "sf2-r", "final-1SF"];
+export const THIRD_MATCH: MatchDef = {
+  id: "third-2SF1-2SF2",
+  stage: "third",
+  round: 1,
+  homeRef: "2SF1",
+  awayRef: "2SF2",
+};
+
+export const ALL_MATCHES: MatchDef[] = [...GROUP_MATCHES, ...SEMI_MATCHES, FINAL_MATCH, THIRD_MATCH];
+
+export const REQUIRED_MATCH_DEFS: MatchDef[] = [...GROUP_MATCHES, ...SEMI_MATCHES, FINAL_MATCH];
+
+export const OBSOLETE_MATCH_IDS = [
+  "sf1-ida",
+  "sf1-vuelta",
+  "sf2-ida",
+  "sf2-vuelta",
+  "final-ida",
+  "final-vuelta",
+];
 
 export function getPair(id: PairId): Pair {
   return PAIR_BY_ID[id];
 }
 
-export function matchesForSeries(id: SeriesId): MatchDef[] {
-  return SERIES_MATCHES.filter((match) => match.seriesId === id);
+export function matchesForPool(poolId: PoolId): MatchDef[] {
+  return ALL_MATCHES.filter((match) => match.poolId === poolId);
+}
+
+export function isPoolId(value: string): value is PoolId {
+  return (VALID_POOL_IDS as string[]).includes(value);
 }
 
 export function isObsoleteMatchId(id: string): boolean {
-  return OBSOLETE_MATCH_PREFIXES.some((prefix) => id.startsWith(prefix));
+  return OBSOLETE_MATCH_IDS.includes(id) || id.endsWith("-ida") || id.endsWith("-vuelta");
+}
+
+export function qualifierDestination(groupId: GroupId, rank: 1 | 2): "SF 1" | "SF 2" {
+  return GROUP_QUALIFIER_DESTINATION[`${rank}${groupId}` as GroupSlot];
 }

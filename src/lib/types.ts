@@ -13,12 +13,14 @@ export type PairId =
   | "p12";
 
 export type GroupId = "A" | "B" | "C";
-export type SeriesId = "SF1" | "SF2" | "FINAL";
-export type PoolId = GroupId | "BEST2" | SeriesId;
+export type SemiId = "SF1" | "SF2";
+export type PoolId = GroupId | SemiId;
 
-export type SlotId = "1A" | "2A" | "1B" | "2B" | "1C" | "2C" | "BEST2" | "WSF1" | "WSF2";
-export type Stage = "group" | "semifinal" | "final";
-export type SeriesLeg = "ida" | "vuelta";
+export type GroupSlot = "1A" | "2A" | "1B" | "2B" | "1C" | "2C";
+export type SemiSlot = "1SF1" | "2SF1" | "1SF2" | "2SF2";
+export type SlotId = GroupSlot | SemiSlot;
+
+export type Stage = "group" | "semifinal" | "final" | "third";
 
 export type Pair = {
   id: PairId;
@@ -36,8 +38,6 @@ export type MatchDef = {
   id: string;
   stage: Stage;
   poolId?: PoolId;
-  seriesId?: SeriesId;
-  leg?: SeriesLeg;
   round: number;
   homeRef: PairId | SlotId;
   awayRef: PairId | SlotId;
@@ -72,6 +72,7 @@ export type TournamentState = {
   version: 1;
   scores: Record<string, MatchScore>;
   lottery: Partial<Record<PoolId, PairId[]>>;
+  thirdPlaceEnabled: boolean;
   updatedAt: string;
 };
 
@@ -80,6 +81,8 @@ export type ScoreIssue =
   | { ok: false; code: "tie" | "negative" | "not-integer" | "incomplete" | "empty" };
 
 export const STORAGE_KEY = "agp-cuarenta-tournament-v1";
-export const REQUIRED_MATCHES = 24;
+export const REQUIRED_MATCHES = 25;
+export const OPTIONAL_MATCHES = 1;
 export const WIN_POINTS = 2;
 export const LOSS_POINTS = 0;
+export const VALID_POOL_IDS: PoolId[] = ["A", "B", "C", "SF1", "SF2"];
