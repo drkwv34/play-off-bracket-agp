@@ -21,7 +21,6 @@ import {
 } from "./icons";
 import { Dialog } from "./Dialog";
 import { GroupStageTabs, type GroupStageView } from "./GroupStageTabs";
-import { HorizontalScroller } from "./HorizontalScroller";
 import { GrandFinalHero, PlayoffBracket } from "./PlayoffBracket";
 import { Podium } from "./Podium";
 import { PoolCard } from "./PoolCard";
@@ -69,31 +68,28 @@ export function TournamentBoard() {
       <div className="mt-6">
         <GroupStageTabs value={groupView} onChange={setGroupView} />
       </div>
-      <p className="mt-3 text-xs text-muted sm:hidden">Desliza en horizontal para ver los tres grupos a la vez.</p>
-      <HorizontalScroller className="mt-6">
-        <div
-          role="tabpanel"
-          id="group-stage-panel"
-          aria-labelledby={`group-tab-${groupView}`}
-          className="grid min-w-[1024px] grid-cols-3 gap-6"
-        >
-          {(["A", "B", "C"] as const).map((id) => (
-            <PoolCard
-              key={id}
-              title={GROUP_META[id].title}
-              subtitle="4 parejas · todos contra todos"
-              pool={view.groups[id]}
-              qualifyCount={2}
-              badgeFor={groupBadge(id)}
-              view={groupView}
-              editing={app.editing}
-              lotteryOrder={app.state.lottery[id] ?? []}
-              onScore={app.saveScore}
-              onLottery={app.saveLottery}
-            />
-          ))}
-        </div>
-      </HorizontalScroller>
+      <div
+        role="tabpanel"
+        id="group-stage-panel"
+        aria-labelledby={`group-tab-${groupView}`}
+        className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3"
+      >
+        {(["A", "B", "C"] as const).map((id) => (
+          <PoolCard
+            key={id}
+            title={GROUP_META[id].title}
+            subtitle="4 parejas · todos contra todos"
+            pool={view.groups[id]}
+            qualifyCount={2}
+            badgeFor={groupBadge(id)}
+            view={groupView}
+            editing={app.editing}
+            lotteryOrder={app.state.lottery[id] ?? []}
+            onScore={app.saveScore}
+            onLottery={app.saveLottery}
+          />
+        ))}
+      </div>
     </section>
   );
 
@@ -160,10 +156,9 @@ export function TournamentBoard() {
             <CardsMark className="mt-1 hidden h-14 w-[72px] sm:block" />
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-400">
-                Agroprotege · Seguro agrícola
+                Agroprotege
               </p>
               <h1 className="font-display text-3xl leading-tight sm:text-5xl">Campeonato de Cuarenta</h1>
-              <p className="mt-1 text-sm text-white/70">Tablero oficial · 12 parejas · Play-off 2026</p>
             </div>
           </div>
           <div className="w-full max-w-sm">
